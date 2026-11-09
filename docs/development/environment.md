@@ -1,18 +1,21 @@
 # Local environment
 
-Prerequisites: Python 3.13+, uv, just, Git and Docker.
+Prerequisites: mise, Git and Docker. mise installs the Python and uv versions
+pinned in `mise.toml`; activate it in your shell so plain `uv` and `pytest`
+receive the same environment as `mise run`.
 
 ```sh
-just setup
-just dev
-just test
-just check
+mise trust && mise install
+mise run setup
+mise run dev
+mise run test
+mise run check
 # Once the environment is disposable:
-just cleanup
+mise run cleanup
 ```
 
-`setup` copies missing `.env` and `.env.local` from samples without changing
-existing files, syncs locked dependencies, starts the development PostgreSQL
+`setup` copies a missing `.env` (Docker Compose only) from its sample without
+changing an existing one, syncs locked dependencies, starts the development PostgreSQL
 container, picks an API port in 18000–18999, creates an application and test
 database, and migrates only the application database. The test fixture manages
 its own tables.
@@ -34,15 +37,23 @@ down -v`.
 Identity includes the checkout's canonical path hash, not just its branch name.
 `setup` writes `.env.worktree` with mode 0600: worktree id and root, ownership
 token, API port, database names and a generated `SECRET_KEY`. Never commit or
-share it. `just` loads it through `set dotenv-filename`, Docker Compose reads
-`.env`, and `conftest.py` merges `.env`, `.env.local` and `.env.worktree` before
-any application import — so no command needs a wrapper to receive the generated
-values. A direct `uv run` outside `just` does not get them; use `just`.
+share it. mise loads it after the committed `[env]` of `mise.toml`, so every
+task and an activated shell receive the generated values; `mise.local.toml`
+holds personal overrides. Docker Compose reads `.env` only, and the application
+reads process variables only. `conftest.py` merges `.env.worktree` with the
+process environment before any application import. A bare `uv run` outside an
+activated mise shell gets no configuration; use `mise run`.
+
+mise gives its own files precedence over variables already in your shell, so an
+ambient value such as `APP_DB_NAME=other mise run test` is replaced by the
+`.env.worktree` value rather than refused. Override other variables in
+`mise.local.toml`. Run outside mise, the Python guard below still refuses an
+ambient value that would move this checkout's databases.
 
 The API port is derived from the checkout path and then stored in
 `.env.worktree`, so each worktree keeps a stable port and different worktrees
 start from different ones. Nothing arbitrates between them: if two checkouts do
-land on the same port, or another project takes it first, `just dev` reports the
+land on the same port, or another project takes it first, `mise run dev` reports the
 conflict — edit `APP_PORT` in that checkout's `.env.worktree` to move it.
 Commands are not serialized either. Do not run `setup` and `cleanup` at once in
 one checkout, and do not run two suites concurrently: they share that checkout's
@@ -63,8 +74,8 @@ never triggers guessed deletion. The shared container, its volume, existing
 environment files, branches and worktrees are retained. Dropped data is not
 recoverable without a backup.
 
-`just dev` runs in the foreground on the checkout's port and refuses to start
-before setup. Stop it with Ctrl-C. `just status` prints identity, port and
+`mise run dev` runs in the foreground on the checkout's port and refuses to start
+before setup. Stop it with Ctrl-C. `mise run status` prints identity, port and
 readiness without secrets. If setup fails during migrations, correct the
 migration and rerun setup; the port and databases remain available for
 diagnosis or explicit cleanup.
@@ -96,16 +107,16 @@ scenarios may explicitly use the unit marker. A unit test requesting
 `db_session`, including dynamically from a step, is rejected before database
 access. Unit tests make no database connections. Tests that drive the
 development container skip themselves when it is not running. Use
-`just test-unit`, `just test-integration`, `just bdd`, or
-`just test tests/users/api/test_api_get_me.py -k name`.
+`mise run test-unit`, `mise run test-integration`, `mise run bdd`, or
+`mise run test tests/users/api/test_api_get_me.py -k name`.
 
 BDD runs once as part of the complete suite. No scenarios is allowed; every
 scenario must be bound to a collected pytest-bdd test. Full collection checks
 bindings before marker filtering; focused file runs deliberately remain focused.
 
-CI installs locked dependencies and invokes the same just recipes against its
-own PostgreSQL 17 service. Preserve the existing three CI job names used by
-branch protection. `just check` runs the gates in order and stops at the first
-failure — it is a plain just dependency chain, not a script. Its result
+CI installs tools with `jdx/mise-action`, then locked dependencies, and invokes
+the same mise tasks against its own PostgreSQL 17 service. Preserve the existing
+CI job names used by branch protection. `mise run check` runs the gates in order
+and stops at the first failure — it is a sequence of mise task steps, not a script. Its result
 describes the code as it stood when it ran, so review runs it rather than
 trusting a recorded result.

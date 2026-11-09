@@ -19,7 +19,7 @@ checking git status and git worktree list. Never move dirty work silently.
 Do not edit another worktree or let multiple implementing agents write
 the same checkout by default.
 
-Use just setup inside the authorized checkout. Keep work-in-progress specs
+Use mise run setup inside the authorized checkout. Keep work-in-progress specs
 with the implementation on the branch.
 
 Commits use feat, fix, docs, style, refactor, perf, test, build, ci or chore.

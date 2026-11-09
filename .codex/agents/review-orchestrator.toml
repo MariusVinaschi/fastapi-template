@@ -30,8 +30,9 @@ QA and documentation consolidation. Preserve the existing specialist roles.
 
 Before running anything, check what this project actually has:
 
-- Command runner: look for `Justfile`/`justfile` (use `just <target>`),
-  else `Makefile` (use `make <target>`), else check `pyproject.toml` for
+- Command runner: look for `mise.toml` tasks (use `mise run <task>`),
+  else `Justfile`/`justfile` (use `just <target>`), else `Makefile`
+  (use `make <target>`), else check `pyproject.toml` for
   defined scripts, else fall back to direct commands (`uv run pytest`,
   `ruff check .`, etc.).
 - Project constraints file: look for `CHARTER.md`, or `AGENTS.md`, or
@@ -121,12 +122,12 @@ intermediate rounds cheap; it never removes the final full one.
 
 ### Step 2 — Run the quantitative gates once
 
-This repository uses just check, which runs lint, format verification, types,
+This repository uses mise run check, which runs lint, format verification, types,
 complexity and tests with coverage, stopping at the first failure. Run it
 yourself and report its actual gates and failures; never accept a recorded
 result supplied by the caller. Do not rerun coverage or BDD separately after
 a successful check. Use the following detection fallback only in projects
-without just check.
+without mise run check.
 
 Using the tooling detected in Step 0, run, in order, whichever of these
 the project actually has:
@@ -274,7 +275,7 @@ full otherwise.
 
 ```
 ## Tooling detected
-Command runner: <just | make | direct commands>
+Command runner: <mise | just | make | direct commands>
 Constraints file: <CHARTER.md | AGENTS.md | none found>
 Review round: <first (full) | verification N (scoped) | verification N (full — <reason>)>
 Reviewers dispatched: <list; on a scoped round, only those whose findings are verified>

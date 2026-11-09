@@ -18,7 +18,7 @@ skill (Codex) or `.claude/rules/domains/` rule (Claude).
 
 ## Machine-checked boundaries
 
-`just architecture-check` enforces the structural forms below. Review still evaluates
+`mise run architecture-check` enforces the structural forms below. Review still evaluates
 architectural intent, scope, deliberate exceptions and semantic correctness; reviewers
 do not need to duplicate the exact syntax/import checks after the gate passes:
 
@@ -57,7 +57,7 @@ An ast-grep exception is a comment naming the exact rule
 before the flagged line — not the statement that contains it. Reflowing that line
 (e.g. joining it with the one above) silently detaches the suppression, which then
 fails as unused rather than as the original violation; keep the comment adjacent to
-the exact line a rule reports. `just architecture-check` rejects a blanket
+the exact line a rule reports. `mise run architecture-check` rejects a blanket
 suppression that names no rule and a suppression that no longer matches any
 violation, so neither can accumulate silently.
 
@@ -86,5 +86,5 @@ flow boundary. Workers may checkpoint explicitly before external side effects;
 domain services may not commit.
 
 Register new models in `alembic/env.py`, generate a migration via
-`just migrate-create`, then register routes in `app/api/router.py`.
+`mise run migrate-create`, then register routes in `app/api/router.py`.
 The multi-stage dockerfile builds API, worker and migration images.
