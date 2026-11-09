@@ -70,19 +70,14 @@ def worktree_env(root: Path) -> dict[str, str]:
     """This checkout's generated values; empty before setup."""
     values = {key: value for key, value in dotenv_values(root / ENV_FILE).items() if value is not None}
     if values and values.get("WORKTREE_ROOT") != str(root.resolve()):
-        raise ValueError(f"{ENV_FILE} was generated for another checkout; run just setup again")
+        raise ValueError(f"{ENV_FILE} was generated for another checkout; run mise run setup again")
     return values
 
 
 def runtime_environment(root: Path, *, testing: bool = False) -> dict[str, str]:
     generated = worktree_env(root)
-    values = {
-        **dotenv_values(root / ".env"),
-        **dotenv_values(root / ".env.local"),
-        **generated,
-        **os.environ,
-    }
-    env = {key: value for key, value in values.items() if value is not None}
+    # mise supplies the host environment; .env belongs to Docker Compose alone.
+    env = {**generated, **os.environ}
     if generated:
         claim_owned_coordinates(env, generated)
     else:
@@ -97,7 +92,7 @@ def claim_owned_coordinates(env: dict[str, str], generated: dict[str, str]) -> N
     """A provisioned checkout never lets an ambient variable move its databases."""
     missing = [key for key in OWNED_KEYS if not generated.get(key)]
     if missing:
-        raise ValueError(f"{ENV_FILE} lacks {', '.join(missing)}; run just setup again")
+        raise ValueError(f"{ENV_FILE} lacks {', '.join(missing)}; run mise run setup again")
     for key in OWNED_KEYS:
         owned = generated[key]
         ambient = env.get(key)
@@ -115,7 +110,7 @@ def require_distinct_databases(env: dict[str, str], *, provisioned: bool) -> Non
     """
     if env["APP_DB_NAME"] != env["APP_DB_TEST_NAME"]:
         return
-    remedy = f"run just setup again to regenerate {ENV_FILE}" if provisioned else "declare two distinct names"
+    remedy = f"run mise run setup again to regenerate {ENV_FILE}" if provisioned else "declare two distinct names"
     raise ValueError(
         f"APP_DB_TEST_NAME must differ from APP_DB_NAME (both are {env['APP_DB_NAME']!r}): "
         f"the test suite creates and drops every table in it, and this protection "
@@ -131,7 +126,7 @@ def require_unprovisioned_consent(env: dict[str, str]) -> None:
     """
     if env.get(UNPROVISIONED) != "1":
         raise ValueError(
-            f"No {ENV_FILE}: run just setup, or set {UNPROVISIONED}=1 to use a database "
+            f"No {ENV_FILE}: run mise run setup, or set {UNPROVISIONED}=1 to use a database "
             f"this tooling did not create, with explicit {', '.join(OWNED_KEYS)}"
         )
     missing = [key for key in OWNED_KEYS if not env.get(key)]

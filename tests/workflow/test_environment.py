@@ -61,11 +61,11 @@ def test_missing_environment_file_is_explicitly_empty(tmp_path):
     assert worktree_env(tmp_path) == {}
 
 
-def test_generated_values_override_the_committed_configuration(managed):
+def test_docker_compose_env_file_is_not_read(managed):
     (managed / ".env").write_text("APP_DB_NAME=committed\nAPP_DB_USER=shared\n")
     env = runtime_environment(managed)
     assert env["APP_DB_NAME"] == "wt_example_app"
-    assert env["APP_DB_USER"] == "shared"
+    assert "APP_DB_USER" not in env
 
 
 @pytest.mark.parametrize("key", ["APP_DB_HOST", "APP_DB_PORT", "APP_DB_NAME", "APP_DB_TEST_NAME"])
@@ -129,7 +129,7 @@ def test_unprovisioned_mode_accepts_two_distinct_names(tmp_path, monkeypatch):
 def test_unprovisioned_consent_needs_an_exact_opt_in(tmp_path, monkeypatch, value):
     # A non-empty value such as "false" used to pass a truthiness check.
     monkeypatch.setenv(UNPROVISIONED, value)
-    with pytest.raises(ValueError, match="run just setup"):
+    with pytest.raises(ValueError, match="run mise run setup"):
         runtime_environment(tmp_path, testing=True)
 
 

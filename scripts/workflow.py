@@ -1,4 +1,4 @@
-"""CLI behind just setup, cleanup and status. Every other recipe is plain shell."""
+"""CLI behind the mise setup, cleanup and status tasks. Every other task is plain shell."""
 
 import argparse
 import secrets
@@ -43,7 +43,7 @@ def database_user(env: dict[str, str]) -> str:
 
 
 def setup(root: Path) -> int:
-    # Environment files are bootstrapped by the env-init recipe setup depends on.
+    # Environment files are bootstrapped by the env-init task setup depends on.
     values = worktree_env(root) or generated_environment(root)
     # Readiness is cleared first so an interrupted setup cannot look complete.
     values.pop("WORKTREE_READY", None)
@@ -79,7 +79,7 @@ def verify_env(root: Path) -> int:
 def status(root: Path) -> int:
     values = worktree_env(root)
     if not values:
-        print("No managed environment — run just setup")
+        print("No managed environment — run mise run setup")
         return 1
     ready = values.get("WORKTREE_READY") == "1"
     print(f"id={values['WORKTREE_ID']} port={values['APP_PORT']} ready={ready}")

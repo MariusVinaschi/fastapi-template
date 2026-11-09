@@ -164,7 +164,7 @@ asyncio_default_fixture_loop_scope = "function"
 pythonpath = ["."]
 
 # =============================================================================
-# Import Linter: the architecture contracts (just architecture-check)
+# Import Linter: the architecture contracts (mise run architecture-check)
 # =============================================================================
 [tool.importlinter]
 root_package = "app"
