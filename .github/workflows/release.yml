@@ -40,13 +40,8 @@ jobs:
         with:
           ssh-private-key: ${{ secrets.DEPLOY_KEY }}
 
-      - name: Install uv
-        uses: astral-sh/setup-uv@v7
-        with:
-          version: "latest"
-
-      - name: Set up Python
-        run: uv python install
+      # Python and uv at the versions pinned in mise.toml.
+      - uses: jdx/mise-action@v5
 
       - name: Install python-semantic-release
         run: uv tool install python-semantic-release
