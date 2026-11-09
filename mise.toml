@@ -74,6 +74,13 @@ exec uv run --locked fastapi dev app/api/main.py --host 127.0.0.1 --port "$APP_P
 description = "Show this checkout's identity, port and readiness"
 run = "uv run --locked python -m scripts.workflow status"
 
+# VS Code's debugger cannot run through mise, so it reads this private snapshot.
+# PORT is the fastapi CLI's port variable.
+[tasks.vscode-env]
+description = "Write the mise environment to .vscode/.env.mise for the VS Code debugger"
+hide = true
+run = '(umask 077; { mise env --dotenv; echo "PORT=${APP_PORT:-8000}"; } > .vscode/.env.mise)'
+
 # -----------------------------------------------------------------------------
 # Testing & Quality
 # -----------------------------------------------------------------------------
