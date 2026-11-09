@@ -68,6 +68,16 @@ merely to make tests pass. Escalate ambiguity that changes the contract.
 
 ## Verification and review
 
+When the change touches app/ behaviour, run just mutate-changed once the
+tests are green. It reports each mutant of the changed modules that no test
+killed. For each one, strengthen or add a test at a public boundary so it
+fails on that mutant, under the three rules above. A mutant that cannot
+change observable behaviour, such as an error message nobody asserts, is
+equivalent: list it with a one-line reason instead of writing a test for it.
+Mark one `# pragma: no mutate` only when it would otherwise recur in every
+run. A mutant revealing code nothing should reach is a finding to report,
+not a test to write.
+
 Run just check. Fix failures and report any genuine execution limitation.
 A check result only describes the code as it stood when it ran; any later
 edit invalidates it.

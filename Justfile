@@ -74,6 +74,15 @@ bdd:
     set -euo pipefail
     uv run --locked pytest features || [ $? -eq 5 ]
 
+# Mutation testing on app/ modules changed since base; prints each mutant the tests miss
+mutate-changed base="main": verify-env
+    uv run --locked python -m scripts.mutation changed --base {{quote(base)}}
+
+# Mutation testing on mutmut name filters, e.g. just mutate "app.domains.users.service.*"
+[positional-arguments]
+mutate +filters: verify-env
+    uv run --locked python -m scripts.mutation run "$@"
+
 lint:
     uv run --locked ruff check app/ tests/ scripts/ features/ conftest.py
 
