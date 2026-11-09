@@ -117,6 +117,9 @@ bindings before marker filtering; focused file runs deliberately remain focused.
 CI installs tools with `jdx/mise-action`, then locked dependencies, and invokes
 the same mise tasks against its own PostgreSQL 17 service. Preserve the existing
 CI job names used by branch protection. `mise run check` runs the gates in order
-and stops at the first failure — it is a sequence of mise task steps, not a script. Its result
+and stops at the first failure — it is a sequence of mise task steps, not a script.
+`mise run ci-local` replays the CI workflow in Docker with act (`-j lint` for one
+job). Its test and migrations jobs publish PostgreSQL on host port 5432, so they
+fail while another container holds that port. Its result
 describes the code as it stood when it ran, so review runs it rather than
 trusting a recorded result.

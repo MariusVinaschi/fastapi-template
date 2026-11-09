@@ -9,6 +9,7 @@ min_version = "2026.7.0"
 redactions = ["SECRET_KEY", "*_TOKEN", "*_PASSWORD", "AUTH_JWT_SECRET_KEY"]
 
 [tools]
+act = "0.2"
 python = "3.13"
 uv = "0.13"
 
@@ -112,6 +113,16 @@ run = "uv run --locked pytest -m integration"
 [tasks.bdd]
 description = "Run the BDD suite; an empty suite passes, unbound scenarios fail"
 run = "uv run --locked pytest features || [ $? -eq 5 ]"
+
+[tasks.ci-local]
+description = "Run the CI workflow locally in Docker with act; -j <job> runs one job (test jobs need host port 5432 free)"
+# A GitHub token avoids API rate limits when actions download their tools.
+run = '''
+token="${GITHUB_TOKEN:-$(gh auth token 2>/dev/null || true)}"
+exec act pull_request -W .github/workflows/ci.yml \
+  -P ubuntu-latest=catthehacker/ubuntu:act-latest \
+  ${token:+-s GITHUB_TOKEN="$token"} "$@"
+'''
 
 [tasks.lint]
 description = "Lint with Ruff"

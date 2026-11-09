@@ -22,8 +22,10 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      # Python and uv at the versions pinned in mise.toml.
+      # Python and uv at the versions pinned in mise.toml; act is for local runs only.
       - uses: jdx/mise-action@v5
+        with:
+          install_args: python uv
 
       - name: Install dependencies
         run: mise run sync
@@ -41,8 +43,10 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      # Python and uv at the versions pinned in mise.toml.
+      # Python and uv at the versions pinned in mise.toml; act is for local runs only.
       - uses: jdx/mise-action@v5
+        with:
+          install_args: python uv
 
       - name: Install dependencies
         run: mise run sync
@@ -97,8 +101,10 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      # Python and uv at the versions pinned in mise.toml.
+      # Python and uv at the versions pinned in mise.toml; act is for local runs only.
       - uses: jdx/mise-action@v5
+        with:
+          install_args: python uv
 
       - name: Install dependencies
         run: mise run sync

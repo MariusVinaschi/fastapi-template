@@ -40,8 +40,10 @@ jobs:
         with:
           ssh-private-key: ${{ secrets.DEPLOY_KEY }}
 
-      # Python and uv at the versions pinned in mise.toml.
+      # Python and uv at the versions pinned in mise.toml; act is for local runs only.
       - uses: jdx/mise-action@v5
+        with:
+          install_args: python uv
 
       - name: Install python-semantic-release
         run: uv tool install python-semantic-release
