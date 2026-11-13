@@ -375,11 +375,17 @@ the hostnames it can resolve:
 The application reads only process variables: mise provides them on the host and
 Docker Compose injects `.env` into containers. Host commands run outside mise
 stop with a message saying so. mise masks secret values (`*_PASSWORD`,
-`*_TOKEN`, `SECRET_KEY`) in task output.
+`*_TOKEN`, `*_AUTH_STRING`, `SECRET_KEY`) in task output; the VS Code debugger
+snapshot `.vscode/.env.mise` holds them in clear.
+
+**Upgrading from `.env.local`:** it is no longer read. Move its overrides to
+`mise.local.toml`, then delete it.
 
 Host ports published by Docker Compose are set in `mise.toml` and can be
 overridden in `mise.local.toml`: `DEV_DB_PORT` (5433), `DOCKER_DB_PORT` (5432),
-`DOCKER_API_PORT` (8000), `PREFECT_SERVER_PORT` (4200).
+`DOCKER_API_PORT` (8000), `PREFECT_SERVER_PORT` (4200, override `PREFECT_API_URL`
+with it). The `docker:*` tasks hide the host settings from Compose, so the
+stacks see only `.env` and these ports.
 
 ```toml
 # mise.local.toml — example personal overrides

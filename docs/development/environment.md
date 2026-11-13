@@ -49,17 +49,32 @@ without it and say how to fix it, and the application names any missing
 required setting. mise gives its own files precedence over variables already in
 your shell, so an ambient value such as `APP_DB_NAME=other mise run test` is
 replaced by the `.env.worktree` value. Override variables in `mise.local.toml`.
+`.env.local` is no longer read: move any overrides from it to `mise.local.toml`.
+
+Only setup, cleanup, status and the test bootstrap verify `.env.worktree`
+(its `WORKTREE_ROOT`, and that no override moves the owned databases). `dev`,
+`migrate`, `migrate-down`, `migrate-create` and `create-user` trust whatever
+mise loaded: an `APP_DB_*` set in `mise.local.toml`, or an `.env.worktree`
+copied from another checkout, points them at that database.
 
 Docker Compose publishes its host ports from variables set in `mise.toml`, with
 the same defaults in the Compose files: `DEV_DB_PORT` (5433), `DOCKER_DB_PORT`
-(5432), `DOCKER_API_PORT` (8000) and `PREFECT_SERVER_PORT` (4200, which
-`PREFECT_API_URL` follows). Override them in `mise.local.toml`. The development
-container is shared, so a new `DEV_DB_PORT` recreates it for every worktree;
-rerun `mise run setup` in each to update its `APP_DB_PORT`.
+(5432), `DOCKER_API_PORT` (8000) and `PREFECT_SERVER_PORT` (4200). Override them
+in `mise.local.toml`; when you change `PREFECT_SERVER_PORT`, override
+`PREFECT_API_URL` there too, because templates in `mise.toml` do not see local
+overrides. The development container is shared, so a new `DEV_DB_PORT`
+recreates it for every worktree; rerun `mise run setup` in each to move its
+`APP_DB_PORT`.
+
+Compose gives shell variables precedence over `.env`, so the `docker:*` tasks
+run it through a hidden `compose` task that unsets every host setting, leaving
+`.env` and the ports. Run the stacks with these tasks, not a bare
+`docker compose` in a mise-activated shell.
 
 VS Code's debugger cannot run through mise: its launch configurations load
 `.vscode/.env.mise`, a gitignored mode-0600 snapshot of the mise environment
-that a pre-launch task rewrites before each session. It holds secrets in clear.
+that a pre-launch task rewrites before each session. It holds secrets in clear:
+mise's redaction applies only to task output.
 
 The API port is derived from the checkout path and then stored in
 `.env.worktree`, so each worktree keeps a stable port and different worktrees
@@ -76,8 +91,9 @@ supported.
 reuses the same identity, port and token. Ownership is verified from the database
 comment and the local token. An existing database with no token, or another
 checkout's token, is rejected rather than adopted — inspect it manually. An
-`.env.worktree` whose `WORKTREE_ROOT` does not match the current path is refused,
-so a moved or copied checkout cannot claim another's resources.
+`.env.worktree` whose `WORKTREE_ROOT` does not match the current path is refused
+by setup, cleanup, status and the test bootstrap, so a moved or copied checkout
+cannot claim another's resources through them.
 
 `cleanup` drops exactly the two owned databases and removes `.env.worktree`. Active connections cause a failure rather than forced
 termination. Repeated cleanup is harmless. A missing or foreign environment file
