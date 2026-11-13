@@ -1,7 +1,9 @@
 """Application config: the app always builds, and auth transport is settings-driven."""
 
+import pytest
+
 from app.api.main import create_application
-from app.infrastructure.config import settings
+from app.infrastructure.config import load_settings, settings
 
 
 def test_create_application_succeeds():
@@ -28,3 +30,9 @@ def test_auth_jwt_signing_key_falls_back_to_secret_key(monkeypatch):
 
     monkeypatch.setattr(settings, "AUTH_JWT_SECRET_KEY", "dedicated-jwt-key")
     assert settings.AUTH_JWT_SIGNING_KEY == "dedicated-jwt-key"
+
+
+def test_missing_required_setting_explains_where_configuration_comes_from(monkeypatch):
+    monkeypatch.delenv("SECRET_KEY", raising=False)
+    with pytest.raises(RuntimeError, match="SECRET_KEY.*run through mise.*in Docker, set them in .env"):
+        load_settings()

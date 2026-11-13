@@ -18,15 +18,26 @@ python.uv_venv_auto = "source"
 
 # Local development on the host. Database coordinates (host, port, names) and
 # SECRET_KEY are generated per checkout by `mise run setup` into .env.worktree.
+# Passwords here are throwaway local defaults: never reuse them elsewhere.
 [env]
 UV_PYTHON = { value = "{{ tools.python.path }}", tools = true }
+# Host commands check this to tell a mise environment from a bare invocation.
+ENV_PROVIDER = "mise"
+
+# Host ports published by Docker Compose, which falls back to the same defaults.
+# DEV_DB_PORT belongs to the container every worktree shares: changing it
+# recreates that container for all of them, so rerun `mise run setup` in each.
+DEV_DB_PORT = "5433"
+DOCKER_DB_PORT = "5432"
+DOCKER_API_PORT = "8000"
+PREFECT_SERVER_PORT = "4200"
 
 APP_DB_USER = "fastapitemplateuser"
 APP_DB_PASSWORD = "fastapitemplatepassword"
 CORS_ORIGINS = "http://localhost:3000"
 REDIS_HOST = "127.0.0.1"
 
-PREFECT_API_URL = "http://localhost:4200/api"
+PREFECT_API_URL = "http://localhost:{{ env.PREFECT_SERVER_PORT }}/api"
 PREFECT_LOGIN_USER = "prefectuser"
 PREFECT_LOGIN_PASSWORD = "prefectpassword"
 PREFECT_API_AUTH_STRING = "{{ env.PREFECT_LOGIN_USER }}:{{ env.PREFECT_LOGIN_PASSWORD }}"
@@ -58,14 +69,8 @@ description = "Prepare this checkout: env file, dependencies, database container
 depends = ["env-init", "sync"]
 run = "uv run --locked python -m scripts.workflow setup"
 
-[tasks.verify-env]
-description = "Refuse an ambient variable that would point a command at another database"
-run = "uv run --locked python -m scripts.workflow verify-env"
-quiet = true
-
 [tasks.dev]
 description = "Run FastAPI with reload, on this checkout's port and database"
-depends = ["verify-env"]
 run = '''
 [ "${WORKTREE_READY:-}" = "1" ] || { echo "Run mise run setup first"; exit 1; }
 exec uv run --locked fastapi dev app/api/main.py --host 127.0.0.1 --port "$APP_PORT"
@@ -88,11 +93,11 @@ run = '(umask 077; { mise env --dotenv; echo "PORT=${APP_PORT:-8000}"; } > .vsco
 
 [tasks.prek-install]
 description = "Install git hooks (pre-commit and Conventional Commits commit-msg)"
-run = "uv run prek install && uv run prek install --hook-type commit-msg"
+run = "uv run --locked prek install && uv run --locked prek install --hook-type commit-msg"
 
 [tasks.prek-run]
 description = "Run every git hook on all files"
-run = "uv run prek run --all-files"
+run = "uv run --locked prek run --all-files"
 
 [tasks.test]
 description = "Run every test, including the BDD suite; extra arguments go to pytest"
@@ -117,11 +122,12 @@ run = "uv run --locked pytest features || [ $? -eq 5 ]"
 [tasks.ci-local]
 description = "Run the CI workflow locally in Docker with act; -j <job> runs one job (test jobs need host port 5432 free)"
 # A GitHub token avoids API rate limits when actions download their tools.
+# Passed by name, so act reads it from the environment, never the command line.
 run = '''
-token="${GITHUB_TOKEN:-$(gh auth token 2>/dev/null || true)}"
+export GITHUB_TOKEN="${GITHUB_TOKEN:-$(gh auth token 2>/dev/null || true)}"
 exec act pull_request -W .github/workflows/ci.yml \
   -P ubuntu-latest=catthehacker/ubuntu:act-latest \
-  ${token:+-s GITHUB_TOKEN="$token"} "$@"
+  ${GITHUB_TOKEN:+-s GITHUB_TOKEN} "$@"
 '''
 
 [tasks.lint]
@@ -168,28 +174,23 @@ run = [
 
 [tasks.migrate]
 description = "Apply migrations to this checkout's database"
-depends = ["verify-env"]
 run = "uv run --locked alembic upgrade head"
 
 [tasks.migrate-create]
 description = "Autogenerate a migration"
 usage = 'arg "<message>" help="Migration message"'
-depends = ["verify-env"]
 run = 'uv run --locked alembic revision --autogenerate -m "${usage_message?}"'
 
 [tasks.migrate-down]
 description = "Revert the last migration"
-depends = ["verify-env"]
 run = "uv run --locked alembic downgrade -1"
 
 [tasks.migrate-history]
 description = "Show migration history"
-depends = ["verify-env"]
 run = "uv run --locked alembic history"
 
 [tasks.create-user]
 description = "Create the default user"
-depends = ["verify-env"]
 run = "uv run --locked generate-user"
 
 # -----------------------------------------------------------------------------
@@ -214,7 +215,7 @@ depends = ["docker:build:*"]
 
 [tasks.smoke-migrations]
 description = "Build and run the migrations image: catches an env.py import check cannot"
-depends = ["verify-env", "docker:build:migrations"]
+depends = ["env-init", "docker:build:migrations"]
 # .env supplies the credentials; -e overrides only what differs in-network.
 run = '''
 docker run --rm --network fastapi-template-dev_default \
@@ -231,7 +232,7 @@ description = "Start the application stack, building the API image locally"
 run = "docker compose up -d"
 
 [tasks."docker:up:registry"]
-description = "Start the application stack from registry images; set API_IMAGE in .env"
+description = "Start the application stack from registry images; needs API_IMAGE and MIGRATIONS_IMAGE in .env"
 run = "docker compose -f docker-compose.registry.yml up -d"
 
 [tasks."docker:up:prefect"]
@@ -280,11 +281,11 @@ run = "docker compose -f docker-compose.prefect.yml logs -f"
 
 [tasks.init-prefect]
 description = "Initialize Prefect blocks and work pool"
-run = "uv run init-prefect"
+run = "uv run --locked init-prefect"
 
 [tasks.serve-flows]
 description = "Serve flows locally; needs mise run docker:up:prefect"
-run = "uv run serve-flows"
+run = "uv run --locked serve-flows"
 
 # -----------------------------------------------------------------------------
 # Cleanup

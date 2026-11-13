@@ -1,7 +1,7 @@
 import logging
 from pathlib import Path
 
-from pydantic import Field, PostgresDsn
+from pydantic import Field, PostgresDsn, ValidationError
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BASE_DIR = Path(__file__).parent.resolve()
@@ -125,4 +125,17 @@ class Settings(BaseSettings):
         return "cookies" in self.AUTH_TOKEN_LOCATIONS
 
 
-settings = Settings()
+def load_settings() -> Settings:
+    try:
+        return Settings()
+    except ValidationError as exc:
+        missing = sorted(str(error["loc"][0]) for error in exc.errors() if error["type"] == "missing")
+        if not missing:
+            raise
+        raise RuntimeError(
+            f"Missing required settings: {', '.join(missing)}. On the host, run through mise "
+            "(`mise run <task>`, or a shell where mise is activated); in Docker, set them in .env."
+        ) from exc
+
+
+settings = load_settings()

@@ -3,10 +3,12 @@ import pytest
 from scripts.environment import (
     ENV_FILE,
     PORTS,
+    PROVIDER_KEY,
     UNPROVISIONED,
     apply_test_environment,
     choose_port,
     database_names,
+    dev_db_port,
     identity,
     runtime_environment,
     worktree_env,
@@ -158,3 +160,16 @@ def test_occupied_port_is_skipped(tmp_path, monkeypatch):
     taken = choose_port(tmp_path)
     monkeypatch.setattr("scripts.environment.port_available", lambda port: port != taken)
     assert choose_port(tmp_path) != taken
+
+
+def test_command_outside_mise_is_refused_with_guidance(managed, monkeypatch):
+    monkeypatch.delenv(PROVIDER_KEY)
+    with pytest.raises(ValueError, match="run this through mise"):
+        runtime_environment(managed)
+
+
+def test_dev_database_port_follows_configuration(monkeypatch):
+    monkeypatch.setenv("DEV_DB_PORT", "15433")
+    assert dev_db_port() == "15433"
+    monkeypatch.delenv("DEV_DB_PORT")
+    assert dev_db_port() == "5433"

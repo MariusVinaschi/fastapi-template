@@ -8,11 +8,12 @@ from pathlib import Path
 
 from scripts.databases import ensure_server, provision
 from scripts.environment import (
-    DEV_DB_PORT,
     ENV_FILE,
     choose_port,
     database_names,
+    dev_db_port,
     identity,
+    require_mise,
     runtime_environment,
     worktree_env,
     write_env,
@@ -30,7 +31,7 @@ def generated_environment(root: Path) -> dict[str, str]:
         "WORKTREE_TOKEN": secrets.token_hex(24),
         "APP_PORT": str(choose_port(root)),
         "APP_DB_HOST": "127.0.0.1",
-        "APP_DB_PORT": DEV_DB_PORT,
+        "APP_DB_PORT": dev_db_port(),
         "APP_DB_NAME": app_name,
         "APP_DB_TEST_NAME": test_name,
         "SECRET_KEY": secrets.token_urlsafe(32),
@@ -45,6 +46,8 @@ def database_user(env: dict[str, str]) -> str:
 def setup(root: Path) -> int:
     # Environment files are bootstrapped by the env-init task setup depends on.
     values = worktree_env(root) or generated_environment(root)
+    # The container port may have been reconfigured since the first setup.
+    values["APP_DB_PORT"] = dev_db_port()
     # Readiness is cleared first so an interrupted setup cannot look complete.
     values.pop("WORKTREE_READY", None)
     write_env(root / ENV_FILE, values)
@@ -70,12 +73,6 @@ def cleanup(root: Path) -> int:
     return 0
 
 
-def verify_env(root: Path) -> int:
-    """Refuse an ambient variable that would point a command at another database."""
-    runtime_environment(root)
-    return 0
-
-
 def status(root: Path) -> int:
     values = worktree_env(root)
     if not values:
@@ -88,10 +85,11 @@ def status(root: Path) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["setup", "cleanup", "status", "verify-env"])
+    parser.add_argument("command", choices=["setup", "cleanup", "status"])
     args = parser.parse_args()
     try:
-        commands = {"setup": setup, "cleanup": cleanup, "status": status, "verify-env": verify_env}
+        require_mise()
+        commands = {"setup": setup, "cleanup": cleanup, "status": status}
         return commands[args.command](ROOT)
     except (ValueError, OSError, subprocess.CalledProcessError) as exc:
         print(f"Workflow error: {exc}", file=sys.stderr)

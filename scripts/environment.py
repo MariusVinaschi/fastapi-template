@@ -11,8 +11,10 @@ from dotenv import dotenv_values
 
 ENV_FILE = ".env.worktree"
 UNPROVISIONED = "WORKFLOW_ALLOW_UNPROVISIONED_DB"
+# mise.toml exports this, so its absence means the command bypassed mise.
+PROVIDER_KEY, PROVIDER = "ENV_PROVIDER", "mise"
 PORTS = range(18000, 19000)
-DEV_DB_PORT = "5433"
+DEFAULT_DEV_DB_PORT = "5433"
 # Coordinates a provisioned checkout owns outright: no ambient variable may move them.
 OWNED_KEYS = ("APP_DB_HOST", "APP_DB_PORT", "APP_DB_NAME", "APP_DB_TEST_NAME")
 PROTECTED_DATABASES = frozenset({"postgres", "template0", "template1"})
@@ -74,9 +76,22 @@ def worktree_env(root: Path) -> dict[str, str]:
     return values
 
 
+def dev_db_port() -> str:
+    """Host port of the shared development container; must match docker-compose.dev.yml."""
+    return os.environ.get("DEV_DB_PORT") or DEFAULT_DEV_DB_PORT
+
+
+def require_mise() -> None:
+    if os.environ.get(PROVIDER_KEY) != PROVIDER:
+        raise ValueError(
+            "The project environment is missing: run this through mise (`mise run <task>`, "
+            "or a shell where mise is activated). First time here? Run `mise trust && mise install`."
+        )
+
+
 def runtime_environment(root: Path, *, testing: bool = False) -> dict[str, str]:
+    require_mise()
     generated = worktree_env(root)
-    # mise supplies the host environment; .env belongs to Docker Compose alone.
     env = {**generated, **os.environ}
     if generated:
         claim_owned_coordinates(env, generated)

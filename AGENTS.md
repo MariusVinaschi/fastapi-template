@@ -21,8 +21,9 @@
 ## Commands
 
 Use mise for tools, the host environment and project operations (`mise tasks`
-lists them). mise.toml pins Python and uv and provides the environment;
-.env is for Docker Compose only.
+lists them). mise.toml pins Python and uv and provides the environment, which
+wins over shell variables; host commands refuse to run outside mise. .env is for
+Docker Compose only.
 - mise run setup: locked dependencies, dev PostgreSQL container, isolated DBs,
   migrations, API port.
 - mise run dev: foreground API with reload; mise run status shows its port.
