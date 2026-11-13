@@ -15,7 +15,7 @@ class Settings(BaseSettings):
     VERSION: str = "1.0"
     DOCS_URL: str = "/docs"
     REDOC_URL: str = "/redocs"
-    SECRET_KEY: str = Field(...)
+    SECRET_KEY: str = Field(..., min_length=1)
 
     # URL
     API_V1_STR: str = "/api/v1"
@@ -129,7 +129,8 @@ def load_settings() -> Settings:
     try:
         return Settings()
     except ValidationError as exc:
-        missing = sorted(str(error["loc"][0]) for error in exc.errors() if error["type"] == "missing")
+        absent = {"missing", "string_too_short"}
+        missing = sorted(str(error["loc"][0]) for error in exc.errors() if error["type"] in absent)
         if not missing:
             raise
         raise RuntimeError(

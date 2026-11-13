@@ -89,10 +89,13 @@ def require_mise() -> None:
         )
 
 
-def runtime_environment(root: Path, *, testing: bool = False) -> dict[str, str]:
+def runtime_environment(root: Path, *, testing: bool = False, regenerated: bool = False) -> dict[str, str]:
+    """regenerated: the caller just rewrote ENV_FILE, so mise loaded a stale copy of it."""
     require_mise()
     generated = worktree_env(root)
     env = {**generated, **os.environ}
+    if regenerated:
+        env.update({key: generated[key] for key in OWNED_KEYS if key in generated})
     if generated:
         claim_owned_coordinates(env, generated)
     else:

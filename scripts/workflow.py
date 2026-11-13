@@ -52,7 +52,7 @@ def setup(root: Path) -> int:
     values.pop("WORKTREE_READY", None)
     write_env(root / ENV_FILE, values)
     ensure_server(root)
-    env = runtime_environment(root)
+    env = runtime_environment(root, regenerated=True)
     provision(database_user(env), database_names(values["WORKTREE_ID"]), values["WORKTREE_TOKEN"])
     subprocess.run(["uv", "run", "--locked", "alembic", "upgrade", "head"], cwd=root, env=env, check=True)
     write_env(root / ENV_FILE, {**values, "WORKTREE_READY": "1"})

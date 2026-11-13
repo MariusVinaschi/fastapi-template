@@ -6,7 +6,7 @@
 min_version = "2026.7.0"
 
 # Values are still injected; only their display in task output is masked.
-redactions = ["SECRET_KEY", "*_TOKEN", "*_PASSWORD", "AUTH_JWT_SECRET_KEY"]
+redactions = ["SECRET_KEY", "*_TOKEN", "*_PASSWORD", "*_AUTH_STRING", "AUTH_JWT_SECRET_KEY"]
 
 [tools]
 act = "0.2"
@@ -37,7 +37,8 @@ APP_DB_PASSWORD = "fastapitemplatepassword"
 CORS_ORIGINS = "http://localhost:3000"
 REDIS_HOST = "127.0.0.1"
 
-PREFECT_API_URL = "http://localhost:{{ env.PREFECT_SERVER_PORT }}/api"
+# Templates do not see mise.local.toml, so override this with PREFECT_SERVER_PORT.
+PREFECT_API_URL = "http://localhost:4200/api"
 PREFECT_LOGIN_USER = "prefectuser"
 PREFECT_LOGIN_PASSWORD = "prefectpassword"
 PREFECT_API_AUTH_STRING = "{{ env.PREFECT_LOGIN_USER }}:{{ env.PREFECT_LOGIN_PASSWORD }}"
@@ -85,7 +86,11 @@ run = "uv run --locked python -m scripts.workflow status"
 [tasks.vscode-env]
 description = "Write the mise environment to .vscode/.env.mise for the VS Code debugger"
 hide = true
-run = '(umask 077; { mise env --dotenv; echo "PORT=${APP_PORT:-8000}"; } > .vscode/.env.mise)'
+run = '''
+umask 077
+{ mise env --dotenv; echo "PORT=${APP_PORT:-8000}"; } > .vscode/.env.mise
+chmod 600 .vscode/.env.mise
+'''
 
 # -----------------------------------------------------------------------------
 # Testing & Quality
@@ -197,6 +202,41 @@ run = "uv run --locked generate-user"
 # Docker
 # -----------------------------------------------------------------------------
 
+# Compose takes shell variables over .env, so the host's application settings
+# must not reach it: .env alone configures the stacks, plus the published ports.
+# tests/workflow/test_compose_isolation.py keeps this list complete.
+[tasks.compose]
+description = "docker compose with only .env and the published host ports"
+hide = true
+run = "docker compose"
+
+[tasks.compose.env]
+APP_DB_USER = false
+APP_DB_PASSWORD = false
+APP_DB_HOST = false
+APP_DB_PORT = false
+APP_DB_NAME = false
+APP_DB_TEST_NAME = false
+APP_PORT = false
+SECRET_KEY = false
+CORS_ORIGINS = false
+REDIS_HOST = false
+PREFECT_API_URL = false
+PREFECT_LOGIN_USER = false
+PREFECT_LOGIN_PASSWORD = false
+PREFECT_API_AUTH_STRING = false
+WORK_POOL_NAME = false
+WORK_QUEUE_NAME = false
+PREFECT_BLOCK_NAME_SQLALCHEMY = false
+DEFAULT_USER = false
+DEFAULT_USER_ROLE = false
+DEFAULT_USER_PASSWORD = false
+LOGFIRE_SEND_TO_LOGFIRE = false
+WORKTREE_ID = false
+WORKTREE_ROOT = false
+WORKTREE_TOKEN = false
+WORKTREE_READY = false
+
 [tasks."docker:build:api"]
 description = "Build the API image"
 run = "docker build --target api -t fastapi-template:api ."
@@ -229,15 +269,15 @@ docker run --rm --network fastapi-template-dev_default \
 
 [tasks."docker:up:app"]
 description = "Start the application stack, building the API image locally"
-run = "docker compose up -d"
+run = "mise run compose up -d"
 
 [tasks."docker:up:registry"]
 description = "Start the application stack from registry images; needs API_IMAGE and MIGRATIONS_IMAGE in .env"
-run = "docker compose -f docker-compose.registry.yml up -d"
+run = "mise run compose -f docker-compose.registry.yml up -d"
 
 [tasks."docker:up:prefect"]
 description = "Start the Prefect stack"
-run = "docker compose -f docker-compose.prefect.yml up -d"
+run = "mise run compose -f docker-compose.prefect.yml up -d"
 
 [tasks."docker:up"]
 description = "Start the application and Prefect stacks"
@@ -245,11 +285,11 @@ depends = ["docker:up:app", "docker:up:prefect"]
 
 [tasks."docker:down:app"]
 description = "Stop the application stack"
-run = "docker compose down"
+run = "mise run compose down"
 
 [tasks."docker:down:prefect"]
 description = "Stop the Prefect stack"
-run = "docker compose -f docker-compose.prefect.yml down"
+run = "mise run compose -f docker-compose.prefect.yml down"
 
 [tasks."docker:down"]
 description = "Stop the application and Prefect stacks"
@@ -269,11 +309,11 @@ run = [{ task = "docker:down:prefect" }, { task = "docker:up:prefect" }]
 
 [tasks."docker:logs"]
 description = "Follow application stack logs; pass a service name to narrow (api, prefect-worker)"
-run = "docker compose logs -f"
+run = "mise run compose logs -f"
 
 [tasks."docker:logs:prefect"]
 description = "Follow Prefect stack logs; pass a service name to narrow"
-run = "docker compose -f docker-compose.prefect.yml logs -f"
+run = "mise run compose -f docker-compose.prefect.yml logs -f"
 
 # -----------------------------------------------------------------------------
 # Prefect
@@ -306,7 +346,7 @@ run = "uv run --locked python -m scripts.workflow cleanup"
 [tasks."docker:clean"]
 description = "Remove the application and Prefect images and volumes"
 run = [
-  "docker compose down -v",
-  "docker compose -f docker-compose.prefect.yml down -v",
+  "mise run compose down -v",
+  "mise run compose -f docker-compose.prefect.yml down -v",
   "docker rmi fastapi-template:api fastapi-template:worker fastapi-template:migrations 2>/dev/null || true",
 ]

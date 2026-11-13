@@ -49,3 +49,13 @@ def test_cleanup_removes_the_generated_environment_and_is_repeatable(isolated_se
 
 def test_status_reports_missing_environment_without_guessing(tmp_path):
     assert workflow.status(tmp_path) == 1
+
+
+def test_rerun_after_dev_port_change_moves_the_checkout_to_the_new_port(isolated_setup, monkeypatch):
+    monkeypatch.setattr(workflow.subprocess, "run", lambda command, **kwargs: subprocess.CompletedProcess(command, 0))
+    workflow.setup(isolated_setup)
+    # mise exports the previous file's port, as it would before the rerun.
+    monkeypatch.setenv("APP_DB_PORT", worktree_env(isolated_setup)["APP_DB_PORT"])
+    monkeypatch.setenv("DEV_DB_PORT", "15433")
+    workflow.setup(isolated_setup)
+    assert worktree_env(isolated_setup)["APP_DB_PORT"] == "15433"
