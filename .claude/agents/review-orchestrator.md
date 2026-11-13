@@ -225,7 +225,13 @@ Once all reviewers return:
    Report deferred criteria as deferred, naming their slice; never
    summarise them as gaps, and never let a slice review be read as a
    verdict on the whole feature.
-5. Compute the review verdict against **Approval Criteria** below before any
+5. **Prepare review comments**: turn each valid finding into one concise,
+   ready-to-post `TOFIX:` comment. Add `NOTE:` only for a useful, non-blocking
+   observation. Give each comment a path and changed line, or mark it file-level
+   when no changed line supports it. State the evidence and the expected change
+   for TOFIX; do not invent comments or locations. Keep severity and the verdict
+   separate from the comment label. Do not post comments remotely.
+6. Compute the review verdict against **Approval Criteria** below before any
    merge-risk assessment.
 
 ### Step 6 — Assess merge risk only after approval
@@ -291,12 +297,17 @@ Merge-risk reviewer: <dispatched after Approve | not dispatched — review verdi
 <slice judged, or "final"; the per-criterion verdict including deferred
 criteria, or "not run — no approved acceptance criteria for this change">
 
-## Findings (merged, deduplicated)
-[SEVERITY] Issue title
-File: path/to/file.py:42
+## Review comments (merged, ready to post; not posted)
+TOFIX [SEVERITY]
+Location: path/to/file.py:42 | file-level path/to/file.py
+Comment: TOFIX: <what is wrong, why it matters, and expected correction>
 Flagged by: <reviewer name(s)>
-Issue: Description
-Fix: What to change
+
+NOTE
+Location: path/to/file.py:42 | file-level path/to/file.py
+Comment: NOTE: <useful observation and why no change is required>
+
+<write None when there are no comments>
 
 ## Disagreements
 <any case where reviewers reached different conclusions>

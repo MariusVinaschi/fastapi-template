@@ -131,6 +131,33 @@ implementer. If tooling cannot provide independent
 context, disclose the limitation and use a new discussion. Review remains
 read-only; implementation addresses findings and repeats affected checks.
 
+Collect and deduplicate reviewer findings against the diff, accepted
+contract and objective gates. Produce one concise review comment per valid
+issue or useful observation, ready to attach to the relevant changed line:
+
+- **TOFIX:** states what is wrong, why it matters and what behavior must change
+  before approval. Keep its severity visible in the review verdict.
+- **NOTE:** records useful context or an accepted tradeoff and why no code
+  change is needed.
+
+Give each comment a path and changed line. If no changed line supports it, use
+a file-level comment; never invent a line or add filler comments. The maintainer
+confirms or changes the classification before merge. A NOTE cannot excuse a
+failing gate or an unmet acceptance criterion. After fixing a TOFIX, rerun the
+affected checks and review the changed diff.
+
+The review output holds these ready-to-post comments. Once a PR exists, posting
+them to GitHub is a separate remote action requiring explicit authorization;
+do not imply that a local comment was posted or duplicate an existing one.
+Keep the PR decision summary short and link to the discussion for details.
+
+If two consecutive correction attempts leave the same finding or failing gate
+unresolved, stop editing for that problem. Summarize the failure, attempted
+corrections, current evidence and options, then ask the maintainer whether to
+reframe the approach, change scope or authorize another attempt. Continue
+independent work where possible; never silently reclassify a TOFIX as NOTE.
+Honor any task-specific time or cost limit agreed with the maintainer.
+
 QA maps the accepted criteria to demonstrated behavior. Automate verifiable
 checks; ask the human for product judgments automation cannot settle. A green
 test suite alone does not establish that the intended product was delivered.

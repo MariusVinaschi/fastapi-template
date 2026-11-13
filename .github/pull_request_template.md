@@ -6,7 +6,7 @@
 
 - ACs: <!-- ids and spec link, or not applicable -->
 - `just check`: <!-- passed / limitation -->
-- Review: <!-- Approve -->
+- Review: <!-- verdict; link to TOFIX/NOTE comments, or none -->
 
 ## Merge risk
 
