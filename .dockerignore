@@ -9,6 +9,7 @@ dist/
 build/
 *.egg
 .pytest_cache/
+mutants/
 .coverage
 htmlcov/
 .mypy_cache/

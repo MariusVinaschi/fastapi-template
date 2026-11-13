@@ -68,10 +68,14 @@ merely to make tests pass. Escalate ambiguity that changes the contract.
 
 ## Verification and review
 
-When the change touches app/ behaviour, run just mutate-changed once the
-tests are green. It reports each mutant of the changed modules that no test
-killed. For each one, strengthen or add a test at a public boundary so it
-fails on that mutant, under the three rules above. A mutant that cannot
+When the change touches app/ behaviour, run mutation testing on the modules
+you changed once the tests are green: one filter per changed module, so
+app/domains/users/service.py becomes just mutate "app.domains.users.service.*".
+Drop a filter mutmut says matches nothing (excluded or function-free module).
+The run lists each mutant no test killed (🙁 survived, 🫥 no test reaches it);
+uv run --locked mutmut show <name> prints its diff. For each one, strengthen
+or add a test at a public boundary so it fails on that mutant, under the
+three rules above. A mutant that cannot
 change observable behaviour, such as an error message nobody asserts, is
 equivalent: list it with a one-line reason instead of writing a test for it.
 Mark one `# pragma: no mutate` only when it would otherwise recur in every

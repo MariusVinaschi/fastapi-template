@@ -74,14 +74,11 @@ bdd:
     set -euo pipefail
     uv run --locked pytest features || [ $? -eq 5 ]
 
-# Mutation testing on app/ modules changed since base; prints each mutant the tests miss
-mutate-changed base="main": verify-env
-    uv run --locked python -m scripts.mutation changed --base {{quote(base)}}
-
-# Mutation testing on mutmut name filters, e.g. just mutate "app.domains.users.service.*"
+# Mutation testing, serial (one shared test database). Without filters, retests
+# only functions changed since the last run; e.g. just mutate "app.domains.users.service.*"
 [positional-arguments]
-mutate +filters: verify-env
-    uv run --locked python -m scripts.mutation run "$@"
+mutate *filters: verify-env
+    uv run --locked mutmut run --max-children 1 "$@"
 
 lint:
     uv run --locked ruff check app/ tests/ scripts/ features/ conftest.py
@@ -227,7 +224,7 @@ clean:
     find . -type f -name "*.pyc" -delete
     find . -type f -name "*.pyo" -delete
     find . -type f -name ".coverage" -delete
-    rm -rf htmlcov/ .coverage coverage.xml
+    rm -rf htmlcov/ .coverage coverage.xml mutants/
 
 # Drop this checkout's two databases; keeps the shared development container
 cleanup:

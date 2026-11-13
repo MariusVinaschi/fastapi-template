@@ -26,9 +26,8 @@ Use just for project operations:
 - just dev: foreground API with reload; just status shows its port.
 - just test [pytest arguments]: all tests including configured BDD.
 - just test-unit / just test-integration / just bdd: focused suites.
-- just mutate-changed [base]: mutation testing of app/ modules changed since
-  base (main); just mutate "<module>.*" targets modules. Serial, slow, not in
-  just check.
+- just mutate "app.<module>.*" ...: mutmut on the given modules. Serial, slow,
+  not in just check; mutmut results / show / browse read the outcome.
 - just check: lint, format check, types, complexipy <=12, architecture, tests
   with coverage.
 - just architecture-check: structural invariants alone. No database, no setup.
