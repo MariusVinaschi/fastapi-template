@@ -43,6 +43,7 @@ jobs:
       # Python and uv at the versions pinned in mise.toml; act is for local runs only.
       - uses: jdx/mise-action@v5
         with:
+          version: 2026.11.5
           install_args: python uv
 
       - name: Install python-semantic-release
