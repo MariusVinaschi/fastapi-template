@@ -23,7 +23,7 @@ its own tables.
 ## The development server
 
 `docker-compose.dev.yml` defines one PostgreSQL 17 container, Compose project
-`fastapi-template-dev`, published on `127.0.0.1:5433`. Every worktree of this
+`fastapi-template-dev`, published on `127.0.0.1:5433` (`DEV_DB_PORT` in `mise.toml`). Every worktree of this
 repository shares it and owns two databases inside it. Port 5433 is deliberate:
 5432 is commonly held by another project's container, and an earlier revision
 that reused whatever was listening there silently ran tests on PostgreSQL 15.
@@ -41,14 +41,25 @@ share it. mise loads it after the committed `[env]` of `mise.toml`, so every
 task and an activated shell receive the generated values; `mise.local.toml`
 holds personal overrides. Docker Compose reads `.env` only, and the application
 reads process variables only. `conftest.py` merges `.env.worktree` with the
-process environment before any application import. A bare `uv run` outside an
-activated mise shell gets no configuration; use `mise run`.
+process environment before any application import.
 
-mise gives its own files precedence over variables already in your shell, so an
-ambient value such as `APP_DB_NAME=other mise run test` is replaced by the
-`.env.worktree` value rather than refused. Override other variables in
-`mise.local.toml`. Run outside mise, the Python guard below still refuses an
-ambient value that would move this checkout's databases.
+mise is the only supported way to run host commands. `mise.toml` exports
+`ENV_PROVIDER=mise`; setup, cleanup and the test bootstrap refuse to run
+without it and say how to fix it, and the application names any missing
+required setting. mise gives its own files precedence over variables already in
+your shell, so an ambient value such as `APP_DB_NAME=other mise run test` is
+replaced by the `.env.worktree` value. Override variables in `mise.local.toml`.
+
+Docker Compose publishes its host ports from variables set in `mise.toml`, with
+the same defaults in the Compose files: `DEV_DB_PORT` (5433), `DOCKER_DB_PORT`
+(5432), `DOCKER_API_PORT` (8000) and `PREFECT_SERVER_PORT` (4200, which
+`PREFECT_API_URL` follows). Override them in `mise.local.toml`. The development
+container is shared, so a new `DEV_DB_PORT` recreates it for every worktree;
+rerun `mise run setup` in each to update its `APP_DB_PORT`.
+
+VS Code's debugger cannot run through mise: its launch configurations load
+`.vscode/.env.mise`, a gitignored mode-0600 snapshot of the mise environment
+that a pre-launch task rewrites before each session. It holds secrets in clear.
 
 The API port is derived from the checkout path and then stored in
 `.env.worktree`, so each worktree keeps a stable port and different worktrees
@@ -90,7 +101,8 @@ applied, because the fixture creates and drops tables in whichever database it
 is given. Every other variable still accepts an override. Where nothing was
 provisioned — CI, or a server you manage yourself — set
 `WORKFLOW_ALLOW_UNPROVISIONED_DB=1`, exactly `1`, and supply all four
-explicitly.
+explicitly. CI does so in `mise.ci.toml`, which the workflows select with
+`MISE_ENV=ci`.
 
 In both modes `APP_DB_TEST_NAME` must differ from `APP_DB_NAME`, and there
 is no option to allow otherwise: the fixture drops every table in the test
@@ -114,12 +126,14 @@ BDD runs once as part of the complete suite. No scenarios is allowed; every
 scenario must be bound to a collected pytest-bdd test. Full collection checks
 bindings before marker filtering; focused file runs deliberately remain focused.
 
-CI installs tools with `jdx/mise-action`, then locked dependencies, and invokes
-the same mise tasks against its own PostgreSQL 17 service. Preserve the existing
-CI job names used by branch protection. `mise run check` runs the gates in order
-and stops at the first failure — it is a sequence of mise task steps, not a script.
-`mise run ci-local` replays the CI workflow in Docker with act (`-j lint` for one
-job). Its test and migrations jobs publish PostgreSQL on host port 5432, so they
-fail while another container holds that port. Its result
+CI installs a pinned mise with `jdx/mise-action`, which installs Python and uv,
+then locked dependencies, and invokes the same mise tasks against its own
+PostgreSQL 17 service. Preserve the existing CI job names used by branch
+protection. `mise run check` runs the gates in order and stops at the first
+failure — it is a sequence of mise task steps, not a script. Its result
 describes the code as it stood when it ran, so review runs it rather than
 trusting a recorded result.
+
+`mise run ci-local` replays the CI workflow in Docker with act (`-j lint` for one
+job). Its test and migrations jobs publish PostgreSQL on host port 5432, so they
+fail while another container holds that port.
