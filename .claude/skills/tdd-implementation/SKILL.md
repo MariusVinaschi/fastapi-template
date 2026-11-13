@@ -75,12 +75,12 @@ Drop a filter mutmut says matches nothing (excluded or function-free module).
 The run lists each mutant no test killed (🙁 survived, 🫥 no test reaches it);
 uv run --locked mutmut show <name> prints its diff. For each one, strengthen
 or add a test at a public boundary so it fails on that mutant, under the
-three rules above. A mutant that cannot
-change observable behaviour, such as an error message nobody asserts, is
-equivalent: list it with a one-line reason instead of writing a test for it.
-Mark one `# pragma: no mutate` only when it would otherwise recur in every
-run. A mutant revealing code nothing should reach is a finding to report,
-not a test to write.
+three rules above. A mutant that cannot change observable behaviour, such as
+an error message nobody asserts, is equivalent: list it with a one-line
+reason instead of writing a test for it. Mark one `# pragma: no mutate` only
+when it would otherwise recur in every run. A mutant revealing code nothing
+should reach is a finding to report, not a test to write. If a run is
+impractical, say so and which modules went unmutated; never skip it silently.
 
 Run just check. Fix failures and report any genuine execution limitation.
 A check result only describes the code as it stood when it ran; any later

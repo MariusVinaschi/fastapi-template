@@ -74,8 +74,8 @@ bdd:
     set -euo pipefail
     uv run --locked pytest features || [ $? -eq 5 ]
 
-# Mutation testing, serial (one shared test database). Without filters, retests
-# only functions changed since the last run; e.g. just mutate "app.domains.users.service.*"
+# Serial: the test database is shared, so never pass a higher --max-children.
+# Mutation testing; without filters, retests functions changed since the last run; e.g. just mutate "app.domains.users.service.*"
 [positional-arguments]
 mutate *filters: verify-env
     uv run --locked mutmut run --max-children 1 "$@"

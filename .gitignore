@@ -174,5 +174,5 @@ cython_debug/
 # PyPI configuration file
 .pypirc
 
-# Mutation testing workspace (just mutate-changed)
+# Mutation testing workspace (just mutate)
 mutants/
