@@ -137,17 +137,18 @@ issue or useful observation, ready to attach to the relevant changed line:
 
 - **TOFIX:** states what is wrong, why it matters and what behavior must change
   before approval, tagged with its severity. Critical, High and Medium
-  findings are always TOFIX.
+  findings are always TOFIX and cannot be downgraded.
 - **NOTE:** records useful context or an accepted tradeoff and why no code
   change is needed. A Low finding may be a NOTE at the reviewer's judgment.
 
 Give each comment a path and changed line. If no changed line supports it, use
-a file-level comment; never invent a line or add filler comments. The maintainer
-confirms or changes the classification before merge, and a downgrade from
-TOFIX to NOTE is recorded in the comment. Failing gates and unmet acceptance
-criteria are reported in their own sections; a NOTE never excuses them. Any
-open TOFIX, whatever its severity, prevents `Approve`. After fixing a TOFIX,
-rerun the affected checks and review the changed diff.
+a file-level comment; never invent a line or add filler comments. The
+maintainer confirms or changes the classification before merge; only a Low
+TOFIX may be downgraded to NOTE, and the downgrade is recorded in the comment.
+Failing gates and unmet acceptance criteria are reported in their own
+sections; a NOTE never excuses them. Any open TOFIX, whatever its severity,
+prevents `Approve`. After fixing a TOFIX, rerun the affected checks and review
+the changed diff.
 
 The review output holds these ready-to-post comments. Once a PR exists, posting
 them to GitHub is a separate remote action requiring explicit authorization;
@@ -155,17 +156,18 @@ do not imply that a local comment was posted or duplicate an existing one.
 Keep the PR decision summary short and link to the discussion for details.
 
 A correction attempt is one fix followed by its affected checks and review
-round. If two consecutive attempts leave the same finding or failing gate
-unresolved, stop editing for that problem. Summarize the failure, attempted
+round. If two consecutive attempts leave the same finding (the same defect or
+root cause, however reworded) or failing gate unresolved, stop editing for
+that problem. Summarize the failure, attempted
 corrections, current evidence and options, then ask the maintainer whether to
 reframe the approach, change scope or authorize another attempt. Continue
 independent work where possible; never silently reclassify a TOFIX as NOTE.
 Honor any task-specific time or cost limit agreed with the maintainer. This
 stop rule bounds the implementer's attempts; the scoped-round limit below
 bounds the review's shape. They are independent, and escalating to the
-maintainer does not reset the scoped-round count. When the maintainer
-authorizes more attempts, they set how many; the stop rule applies again once
-those are spent.
+maintainer does not reset the scoped-round count. The attempt count restarts
+at zero after the maintainer's decision; a number of attempts they authorize
+replaces the default of two.
 
 QA maps the accepted criteria to demonstrated behavior. Automate verifiable
 checks; ask the human for product judgments automation cannot settle. A green
