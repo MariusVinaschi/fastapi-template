@@ -27,7 +27,7 @@ Use just for project operations:
 - just test [pytest arguments]: all tests including configured BDD.
 - just test-unit / just test-integration / just bdd: focused suites.
 - just mutate-diff [base]: mutmut on the app/ functions changed since base
-  (main); exits 1 if a mutant survives. Run by review and CI, not just check.
+  (main); exits 1 if a mutant is not killed. Run by review and CI, not just check.
   just mutate "<mutmut filter>" runs explicit mutants.
 - just check: lint, format check, types, complexipy <=12, architecture, tests
   with coverage.

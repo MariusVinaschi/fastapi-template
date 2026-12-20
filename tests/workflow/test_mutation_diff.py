@@ -60,11 +60,20 @@ def test_changed_lines_reads_new_side_lines_and_pure_deletions():
         [
             "+++ b/app/a.py",
             "@@ -3 +3,2 @@",
+            "-old",
+            "+++ looks like a header",
+            "+@@ looks like a hunk @@",
             "@@ -9,2 +10,0 @@",
+            "-gone",
+            "-gone too",
             "+++ /dev/null",
             "@@ -1,2 +0,0 @@",
+            "-deleted",
+            "-deleted too",
             "+++ b/app/b.py",
             "@@ -0,0 +1 @@",
+            "+new",
+            "\\ No newline at end of file",
         ]
     )
 

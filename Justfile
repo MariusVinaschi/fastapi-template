@@ -78,7 +78,8 @@ bdd:
 mutate-diff base="main": verify-env
     uv run --locked python -m scripts.mutation_diff {{quote(base)}}
 
-# Never pass a higher --max-children: the test database is shared.
+# Without filters it runs every mutant of app/. Never raise --max-children:
+# the test database is shared.
 # Mutation testing on mutmut name filters, e.g. just mutate "app.domains.users.service.*"
 [positional-arguments]
 mutate *filters: verify-env

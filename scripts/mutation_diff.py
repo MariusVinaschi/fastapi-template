@@ -23,7 +23,7 @@ MUTMUT = [sys.executable, "-m", "mutmut"]
 # mutmut maps tests to functions once and only adds new tests later; rebuilding
 # the map each run keeps a local verdict identical to a fresh CI one.
 STATS = Path("mutants/mutmut-stats.json")
-HUNK = re.compile(r"^@@ -\S+ \+(\d+)(?:,(\d+))? @@")
+HUNK = re.compile(r"^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
 FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
 # Statuses needing no follow-up; any other one fails the run.
 RESOLVED = frozenset({"killed", "skipped", "caught by type check"})
@@ -45,12 +45,19 @@ def changed_lines(diff: str) -> dict[str, set[int]]:
     """New-side line numbers per file from a `git diff -U0` output."""
     changes: dict[str, set[int]] = {}
     path = ""
+    body = 0
     for line in diff.splitlines():
-        if line.startswith("+++ "):
+        if body:
+            # Hunk content can itself start with "+++ " or "@@": skip it by count.
+            body -= not line.startswith("\\")
+        elif line.startswith("+++ "):
             # A deleted file's new side is /dev/null: nothing to mutate.
             path = line.removeprefix("+++ b/") if line.startswith("+++ b/") else ""
-        elif path and (match := HUNK.match(line)):
-            changes.setdefault(path, set()).update(hunk_lines(int(match[1]), int(match[2] or 1)))
+        elif match := HUNK.match(line):
+            removed, start, added = int(match[1] or 1), int(match[2]), int(match[3] or 1)
+            body = removed + added
+            changes.setdefault(path, set()).update(hunk_lines(start, added))
+    changes.pop("", None)
     return changes
 
 
