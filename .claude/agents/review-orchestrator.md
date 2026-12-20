@@ -266,10 +266,9 @@ classification does not alter the already established review verdict.
   were run pass.
 - **Warning**: Medium or Low TOFIX comments only, or a gate is marginal
   (e.g. coverage just under threshold on a non-critical module) — not ready
-  for merge-risk assessment; resolve the warning and rerun review. When the
-  only open comments are Low TOFIX and the maintainer records their downgrade
-  to NOTE, recompute the verdict on the byte-identical diff without a new
-  review round; merge risk may then be assessed if it is `Approve`.
+  for merge-risk assessment; resolve the warning and rerun review. A recorded
+  maintainer downgrade of a Low TOFIX is followed by a full review before
+  `Approve`.
 - **Block**: any Critical/High from any reviewer, or any gate that was run
   fails outright, or the contract reviewer reports Does not conform.
 
