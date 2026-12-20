@@ -79,7 +79,8 @@ against the criteria that slice claims. Never edit the AC-to-slice mapping
 to make a review pass: a criterion you cannot deliver returns to the human,
 it does not move. Never describe your own checks as independent approval.
 Address its findings, then rerun the affected checks and the affected
-review. After the last slice, ask for the whole-contract review before
+review. Follow the stop rule in docs/development/workflow.md when two
+consecutive attempts leave the same finding or gate unresolved. After the last slice, ask for the whole-contract review before
 presenting the feature for merge.
 
 QA, documentation consolidation, human merge and cleanup follow

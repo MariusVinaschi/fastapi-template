@@ -136,14 +136,16 @@ contract and objective gates. Produce one concise review comment per valid
 issue or useful observation, ready to attach to the relevant changed line:
 
 - **TOFIX:** states what is wrong, why it matters and what behavior must change
-  before approval. Keep its severity visible in the review verdict.
+  before approval, tagged with its severity. Critical, High and Medium
+  findings are always TOFIX.
 - **NOTE:** records useful context or an accepted tradeoff and why no code
-  change is needed.
+  change is needed. A Low finding may be a NOTE at the reviewer's judgment.
 
 Give each comment a path and changed line. If no changed line supports it, use
 a file-level comment; never invent a line or add filler comments. The maintainer
-confirms or changes the classification before merge. A NOTE cannot excuse a
-failing gate or an unmet acceptance criterion. After fixing a TOFIX, rerun the
+confirms or changes the classification before merge, and a downgrade from
+TOFIX to NOTE is recorded in the comment. Failing gates and unmet acceptance
+criteria are reported in their own sections; a NOTE never excuses them. After fixing a TOFIX, rerun the
 affected checks and review the changed diff.
 
 The review output holds these ready-to-post comments. Once a PR exists, posting
@@ -151,12 +153,16 @@ them to GitHub is a separate remote action requiring explicit authorization;
 do not imply that a local comment was posted or duplicate an existing one.
 Keep the PR decision summary short and link to the discussion for details.
 
-If two consecutive correction attempts leave the same finding or failing gate
+A correction attempt is one fix followed by its affected checks and review
+round. If two consecutive attempts leave the same finding or failing gate
 unresolved, stop editing for that problem. Summarize the failure, attempted
 corrections, current evidence and options, then ask the maintainer whether to
 reframe the approach, change scope or authorize another attempt. Continue
 independent work where possible; never silently reclassify a TOFIX as NOTE.
-Honor any task-specific time or cost limit agreed with the maintainer.
+Honor any task-specific time or cost limit agreed with the maintainer. This
+stop rule bounds the implementer's attempts; the scoped-round limit below
+bounds the review's shape. They are independent, and escalating to the
+maintainer resets neither count.
 
 QA maps the accepted criteria to demonstrated behavior. Automate verifiable
 checks; ask the human for product judgments automation cannot settle. A green
