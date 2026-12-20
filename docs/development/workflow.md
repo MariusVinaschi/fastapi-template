@@ -131,6 +131,47 @@ implementer. If tooling cannot provide independent
 context, disclose the limitation and use a new discussion. Review remains
 read-only; implementation addresses findings and repeats affected checks.
 
+Collect and deduplicate reviewer findings against the diff, accepted
+contract and objective gates. Produce one concise review comment per valid
+issue or useful observation, ready to attach to the relevant changed line:
+
+- **TOFIX:** states what is wrong, why it matters and what behavior must change
+  before approval, tagged with its severity. Critical, High and Medium
+  findings are always TOFIX and cannot be downgraded.
+- **NOTE:** records useful context or an accepted tradeoff and why no code
+  change is needed. A Low finding may be a NOTE at the reviewer's judgment
+  and keeps its `[LOW]` tag; `[observation]` marks a NOTE that is not a
+  finding.
+
+Give each comment a path and changed line. If no changed line supports it, use
+a file-level comment; never invent a line or add filler comments. The
+maintainer confirms or changes the classification before merge; only a Low
+TOFIX may be downgraded to NOTE. The implementer records the maintainer's
+downgrade in the comment as "(downgraded from TOFIX [LOW] by maintainer:
+<reason>)", then requests a full review as for any other change. Failing gates
+and unmet acceptance criteria are reported in their own sections; a NOTE never
+excuses them. Any open TOFIX, whatever its severity, prevents `Approve`. After
+fixing a TOFIX, rerun the affected checks and review the changed diff.
+
+The review output holds these ready-to-post comments. Once a PR exists, posting
+them to GitHub is a separate remote action requiring explicit authorization;
+do not imply that a local comment was posted or duplicate an existing one.
+Keep the PR decision summary short and link to the discussion for details.
+
+A correction attempt is one fix followed by its affected checks and review
+round. If two consecutive attempts leave the same finding (the same defect or
+root cause, however reworded) or failing gate unresolved, stop editing for
+that problem; attempts on other findings in between do not break the sequence.
+Summarize the failure, attempted corrections, current evidence and options,
+then ask the maintainer whether to reframe the approach, change scope or
+authorize another attempt. Continue independent work where possible; never
+silently reclassify a TOFIX as NOTE. Honor any task-specific time or cost
+limit agreed with the maintainer. This stop rule bounds the implementer's
+attempts; the scoped-round limit below bounds the review's shape. They are
+independent, and escalating to the maintainer does not reset the scoped-round
+count. The attempt count restarts at zero after the maintainer's decision; a
+number of attempts they authorize replaces the default of two.
+
 QA maps the accepted criteria to demonstrated behavior. Automate verifiable
 checks; ask the human for product judgments automation cannot settle. A green
 test suite alone does not establish that the intended product was delivered.

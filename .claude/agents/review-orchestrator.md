@@ -226,7 +226,21 @@ Once all reviewers return:
    Report deferred criteria as deferred, naming their slice; never
    summarise them as gaps, and never let a slice review be read as a
    verdict on the whole feature.
-5. Compute the review verdict against **Approval Criteria** below before any
+5. **Prepare review comments**: turn each valid finding into one concise,
+   ready-to-post comment. Critical, High and Medium findings are always
+   `TOFIX:` and cannot be downgraded, even by the maintainer; a Low finding
+   is `TOFIX:` or `NOTE:` at the reviewer's judgment and keeps its `[LOW]`
+   tag either way. Otherwise, add a `NOTE [observation]` only for a useful,
+   non-blocking observation that is not a finding. Gate failures and
+   Does-not-conform criteria stay in their own sections and are never
+   expressed or excused as a NOTE. Give each comment a path and changed
+   line, or mark it file-level when no changed line supports it. State the
+   evidence and the expected change for TOFIX; do not invent comments or
+   locations. Carry the severity in the `[SEVERITY]` tag; the label does
+   not change the verdict beyond the Approval Criteria. On a scoped round,
+   list only verified comments still open and comments for new issues in the
+   delta. Do not post comments remotely.
+6. Compute the review verdict against **Approval Criteria** below before any
    merge-risk assessment.
 
 ### Step 6 — Assess merge risk only after approval
@@ -243,17 +257,19 @@ Step 1, and never combine a verdict for one diff with risk for another.
 
 For the unchanged approved diff, dispatch `merge-risk-reviewer` as a `Task`
 with a clean context and only its separate Step 3 package. Keep its result in
-a separate section, not among technical findings. One-way or High risk
+a separate section, not among review findings. One-way or High risk
 demands explicit migration, rollout and recovery scrutiny, but the
 classification does not alter the already established review verdict.
 
 ## Approval Criteria (review verdict)
 
-- **Approve**: no Critical/High from any reviewer, and all gates that were
-  run pass.
-- **Warning**: Medium-only findings, or a gate is marginal (e.g. coverage
-  just under threshold on a non-critical module) — not ready for merge-risk
-  assessment; resolve the warning and rerun review.
+- **Approve**: no open TOFIX comment of any severity, and all gates that
+  were run pass.
+- **Warning**: Medium or Low TOFIX comments only, or a gate is marginal
+  (e.g. coverage just under threshold on a non-critical module) — not ready
+  for merge-risk assessment; resolve the warning and rerun review. A recorded
+  maintainer downgrade of a Low TOFIX is followed by a full review before
+  `Approve`.
 - **Block**: any Critical/High from any reviewer, or any gate that was run
   fails outright, or the contract reviewer reports Does not conform.
 
@@ -292,12 +308,19 @@ Merge-risk reviewer: <dispatched after Approve | not dispatched — review verdi
 <slice judged, or "final"; the per-criterion verdict including deferred
 criteria, or "not run — no approved acceptance criteria for this change">
 
-## Findings (merged, deduplicated)
-[SEVERITY] Issue title
-File: path/to/file.py:42
+## Review comments (merged, deduplicated, ready to post; not posted)
+<one block per comment, or "None" when there are no comments>
+TOFIX [SEVERITY]
+Location: path/to/file.py:42 | file-level path/to/file.py
+Comment: TOFIX: <what is wrong, why it matters, and expected correction>
 Flagged by: <reviewer name(s)>
-Issue: Description
-Fix: What to change
+
+NOTE [SEVERITY | observation]
+Location: path/to/file.py:42 | file-level path/to/file.py
+Comment: NOTE: <useful observation and why no change is required>
+  (a maintainer downgrade starts with "(downgraded from TOFIX [LOW] by
+  maintainer: <reason>)")
+Flagged by: <reviewer name(s)>
 
 ## Disagreements
 <any case where reviewers reached different conclusions>
