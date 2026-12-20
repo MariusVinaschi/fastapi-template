@@ -11,8 +11,10 @@ from dotenv import dotenv_values
 
 ENV_FILE = ".env.worktree"
 UNPROVISIONED = "WORKFLOW_ALLOW_UNPROVISIONED_DB"
+# mise.toml exports this, so its absence means the command bypassed mise.
+PROVIDER_KEY, PROVIDER = "ENV_PROVIDER", "mise"
 PORTS = range(18000, 19000)
-DEV_DB_PORT = "5433"
+DEFAULT_DEV_DB_PORT = "5433"
 # Coordinates a provisioned checkout owns outright: no ambient variable may move them.
 OWNED_KEYS = ("APP_DB_HOST", "APP_DB_PORT", "APP_DB_NAME", "APP_DB_TEST_NAME")
 PROTECTED_DATABASES = frozenset({"postgres", "template0", "template1"})
@@ -70,19 +72,30 @@ def worktree_env(root: Path) -> dict[str, str]:
     """This checkout's generated values; empty before setup."""
     values = {key: value for key, value in dotenv_values(root / ENV_FILE).items() if value is not None}
     if values and values.get("WORKTREE_ROOT") != str(root.resolve()):
-        raise ValueError(f"{ENV_FILE} was generated for another checkout; run just setup again")
+        raise ValueError(f"{ENV_FILE} was generated for another checkout; run mise run setup again")
     return values
 
 
-def runtime_environment(root: Path, *, testing: bool = False) -> dict[str, str]:
+def dev_db_port() -> str:
+    """Host port of the shared development container; must match docker-compose.dev.yml."""
+    return os.environ.get("DEV_DB_PORT") or DEFAULT_DEV_DB_PORT
+
+
+def require_mise() -> None:
+    if os.environ.get(PROVIDER_KEY) != PROVIDER:
+        raise ValueError(
+            "The project environment is missing: run this through mise (`mise run <task>`, "
+            "or a shell where mise is activated). First time here? Run `mise trust && mise install`."
+        )
+
+
+def runtime_environment(root: Path, *, testing: bool = False, regenerated: bool = False) -> dict[str, str]:
+    """regenerated: the caller just rewrote ENV_FILE, so mise loaded a stale copy of it."""
+    require_mise()
     generated = worktree_env(root)
-    values = {
-        **dotenv_values(root / ".env"),
-        **dotenv_values(root / ".env.local"),
-        **generated,
-        **os.environ,
-    }
-    env = {key: value for key, value in values.items() if value is not None}
+    env = {**generated, **os.environ}
+    if regenerated:
+        env.update({key: generated[key] for key in OWNED_KEYS if key in generated})
     if generated:
         claim_owned_coordinates(env, generated)
     else:
@@ -97,7 +110,7 @@ def claim_owned_coordinates(env: dict[str, str], generated: dict[str, str]) -> N
     """A provisioned checkout never lets an ambient variable move its databases."""
     missing = [key for key in OWNED_KEYS if not generated.get(key)]
     if missing:
-        raise ValueError(f"{ENV_FILE} lacks {', '.join(missing)}; run just setup again")
+        raise ValueError(f"{ENV_FILE} lacks {', '.join(missing)}; run mise run setup again")
     for key in OWNED_KEYS:
         owned = generated[key]
         ambient = env.get(key)
@@ -115,7 +128,7 @@ def require_distinct_databases(env: dict[str, str], *, provisioned: bool) -> Non
     """
     if env["APP_DB_NAME"] != env["APP_DB_TEST_NAME"]:
         return
-    remedy = f"run just setup again to regenerate {ENV_FILE}" if provisioned else "declare two distinct names"
+    remedy = f"run mise run setup again to regenerate {ENV_FILE}" if provisioned else "declare two distinct names"
     raise ValueError(
         f"APP_DB_TEST_NAME must differ from APP_DB_NAME (both are {env['APP_DB_NAME']!r}): "
         f"the test suite creates and drops every table in it, and this protection "
@@ -131,7 +144,7 @@ def require_unprovisioned_consent(env: dict[str, str]) -> None:
     """
     if env.get(UNPROVISIONED) != "1":
         raise ValueError(
-            f"No {ENV_FILE}: run just setup, or set {UNPROVISIONED}=1 to use a database "
+            f"No {ENV_FILE}: run mise run setup, or set {UNPROVISIONED}=1 to use a database "
             f"this tooling did not create, with explicit {', '.join(OWNED_KEYS)}"
         )
     missing = [key for key in OWNED_KEYS if not env.get(key)]

@@ -11,6 +11,12 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # Every mise command layers mise.ci.toml on mise.toml.
+  MISE_ENV: ci
+  # Bump together with release.yml's mise-action version.
+  MISE_ACTION_VERSION: 2026.11.5
+
 jobs:
   # =============================================================================
   # Type Checking with ty
@@ -22,21 +28,17 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - uses: extractions/setup-just@v4
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@v7
+      # Python and uv at the versions pinned in mise.toml; act is for local runs only.
+      - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
         with:
-          version: "latest"
-
-      - name: Set up Python
-        run: uv python install
+          version: ${{ env.MISE_ACTION_VERSION }}
+          install_args: python uv
 
       - name: Install dependencies
-        run: just install
+        run: mise run sync
 
       - name: Run type checker
-        run: just type-check
+        run: mise run type-check
 
   # =============================================================================
   # Linting with Ruff
@@ -48,31 +50,27 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - uses: extractions/setup-just@v4
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@v7
+      # Python and uv at the versions pinned in mise.toml; act is for local runs only.
+      - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
         with:
-          version: "latest"
-
-      - name: Set up Python
-        run: uv python install
+          version: ${{ env.MISE_ACTION_VERSION }}
+          install_args: python uv
 
       - name: Install dependencies
-        run: just install
+        run: mise run sync
 
       - name: Run Ruff linter
-        run: just lint
+        run: mise run lint
 
       - name: Run Ruff formatter check
-        run: just format-check
+        run: mise run format-check
 
       - name: Cognitive complexity (maximum 12)
-        run: just complexity
+        run: mise run complexity
 
-      # Same recipe a developer runs, so the two verdicts cannot drift apart.
+      # Same task a developer runs, so the two verdicts cannot drift apart.
       - name: Architecture contracts
-        run: just architecture-check
+        run: mise run architecture-check
 
   # =============================================================================
   # Tests with Pytest
@@ -81,18 +79,7 @@ jobs:
     name: Tests (Pytest)
     runs-on: ubuntu-latest
 
-    env:
-      # Nothing is provisioned by just setup here, so consent is explicit.
-      WORKFLOW_ALLOW_UNPROVISIONED_DB: "1"
-      APP_DB_HOST: localhost
-      APP_DB_PORT: 5432
-      APP_DB_USER: fastapitemplateuser
-      APP_DB_PASSWORD: fastapitemplatepassword
-      # Two distinct names are mandatory, with no override. Only the test
-      # database is created: the application one must never be reachable here.
-      APP_DB_NAME: fastapi_template_app
-      APP_DB_TEST_NAME: fastapi_template_test
-
+    # Database coordinates come from mise.ci.toml; the service must match them.
     services:
       postgres:
         image: postgres:17
@@ -111,21 +98,17 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - uses: extractions/setup-just@v4
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@v7
+      # Python and uv at the versions pinned in mise.toml; act is for local runs only.
+      - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
         with:
-          version: "latest"
-
-      - name: Set up Python
-        run: uv python install
+          version: ${{ env.MISE_ACTION_VERSION }}
+          install_args: python uv
 
       - name: Install dependencies
-        run: just install
+        run: mise run sync
 
       - name: Run tests
-        run: just test-cov
+        run: mise run test-cov
 
   # =============================================================================
   # Migrations image smoke test

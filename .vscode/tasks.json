@@ -1,0 +1,13 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            // Refreshed before every debug session, so it follows mise.toml and .env.worktree.
+            "label": "mise: debug env",
+            "type": "shell",
+            "command": "mise run --quiet vscode-env",
+            "presentation": { "reveal": "silent", "close": true },
+            "problemMatcher": []
+        }
+    ]
+}

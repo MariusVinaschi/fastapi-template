@@ -1,17 +1,20 @@
 # 0001 — Human-gated AI development and worktree environments
 
 Status: accepted for this baseline. Revised: the development server is now a
-container this project owns rather than any reachable PostgreSQL.
+container this project owns rather than any reachable PostgreSQL. Revised: mise
+replaces just as the single tool for pinned tools (Python, uv), the host
+environment and tasks.
 
 ## Decision
 
-Keep environment, testing and cleanup operations behind just. Use one worktree
+Keep environment, testing and cleanup operations behind mise tasks. Use one worktree
 per independent change. Development PostgreSQL is a single container defined by
 `docker-compose.dev.yml`, shared by every worktree, published on port 5433; each
 checkout owns two databases inside it, named from the hash of its canonical path
 and marked with an ownership token. Generated values live in `.env.worktree`,
-which just, Docker Compose and pytest all read natively, so only provisioning
-and teardown need code. Keep feature intent and acceptance contracts
+which mise loads after the committed `[env]` of `mise.toml` and pytest merges
+itself, so only provisioning and teardown need code. The application reads
+process variables only; `.env` is Docker Compose's alone. Keep feature intent and acceptance contracts
 human-approved; automate subsequent transformations unless a significant
 decision is unresolved. Keep existing development and review specializations
 and selective Gherkin.

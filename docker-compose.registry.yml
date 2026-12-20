@@ -25,7 +25,7 @@ services:
       POSTGRES_USER: ${APP_DB_USER}
       POSTGRES_PASSWORD: ${APP_DB_PASSWORD}
     ports:
-      - "5432:5432"
+      - "${DOCKER_DB_PORT:-5432}:5432"
     volumes:
       - app_data:/var/lib/postgresql/data
     healthcheck:
@@ -38,7 +38,7 @@ services:
       - app_network
 
   migrations: 
-    image: ${MIGRATIONS_IMAGE}
+    image: ${MIGRATIONS_IMAGE:?set MIGRATIONS_IMAGE in .env}
     container_name: migrations
     env_file:
       - .env
@@ -51,12 +51,12 @@ services:
       - app_network
 
   api:
-    image: ${API_IMAGE}
+    image: ${API_IMAGE:?set API_IMAGE in .env}
     container_name: fastapi-api
     env_file:
       - .env
     ports:
-      - "8000:80"
+      - "${DOCKER_API_PORT:-8000}:80"
     depends_on:
       dbapp:
         condition: service_healthy

@@ -1,6 +1,6 @@
 # AI development workflow
 
-Project logic lives behind `just`, so this workflow runs the same way from a
+Project logic lives behind mise tasks, so this workflow runs the same way from a
 terminal, a multiplexer, an editor or CI. Choosing and driving those sessions is
 outside this repository's scope.
 
@@ -108,12 +108,12 @@ not a reason to restart specification from scratch.
 
 ## Development, review and QA
 
-Use the existing TDD skill, then `just check`. It runs lint, format verification,
+Use the existing TDD skill, then `mise run check`. It runs lint, format verification,
 types, complexipy (12 per function), the architecture gate and tests with coverage,
 stopping at the first failing gate. Coverage has no new blocking threshold.
 
-`just architecture-check` runs the structural checks alone, needs no database and no
-`just setup`, so it is usable while writing. Reviewers do not need to duplicate the
+`mise run architecture-check` runs the structural checks alone, needs no database and no
+`mise run setup`, so it is usable while writing. Reviewers do not need to duplicate the
 gate's exact syntax/import checks, but they still review architectural intent, scope,
 exceptions and semantic correctness. What each gate covers, and what it explicitly
 does not establish, is in the architecture documentation.
@@ -126,7 +126,7 @@ the working tree against the branch's merge-base and inventory untracked
 files with `git ls-files --others --exclude-standard`. Do not stage files
 just to review them. Reviewers can inspect adjacent source to prove findings.
 
-Review runs just check itself rather than trusting a result recorded by the
+Review runs mise run check itself rather than trusting a result recorded by the
 implementer. If tooling cannot provide independent
 context, disclose the limitation and use a new discussion. Review remains
 read-only; implementation addresses findings and repeats affected checks.
@@ -197,7 +197,7 @@ verification, then reduce merge risk to its classification plus one sentence
 covering failure and recovery. Do not paste full reviewer reports; mention
 documentation only when it helps understand the change. Creating the PR
 returns its URL but never implies merge authorization. Human merge is the last
-gate. Then run `just cleanup` while still inside the worktree. Separately
+gate. Then run `mise run cleanup` while still inside the worktree. Separately
 verify the branch is merged and the checkout is clean before removing the
 worktree and local branch. Cleanup never performs Git removal or removes the
 shared PostgreSQL service.

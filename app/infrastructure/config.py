@@ -1,7 +1,7 @@
 import logging
 from pathlib import Path
 
-from pydantic import Field, PostgresDsn
+from pydantic import Field, PostgresDsn, ValidationError
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BASE_DIR = Path(__file__).parent.resolve()
@@ -9,12 +9,13 @@ log = logging.getLogger(__name__)
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=(".env", ".env.local"), env_file_encoding="utf-8", extra="ignore")
+    # Environment only: mise provides it on the host, Docker Compose in containers.
+    model_config = SettingsConfigDict(extra="ignore")
 
     VERSION: str = "1.0"
     DOCS_URL: str = "/docs"
     REDOC_URL: str = "/redocs"
-    SECRET_KEY: str = Field(...)
+    SECRET_KEY: str = Field(..., min_length=1)
 
     # URL
     API_V1_STR: str = "/api/v1"
@@ -124,4 +125,22 @@ class Settings(BaseSettings):
         return "cookies" in self.AUTH_TOKEN_LOCATIONS
 
 
-settings = Settings()
+# A required value that is empty is as unusable as one that is absent.
+ABSENT_ERRORS = frozenset({"missing", "string_too_short"})
+
+
+def load_settings() -> Settings:
+    try:
+        return Settings()
+    except ValidationError as exc:
+        absent = sorted(str(error["loc"][0]) for error in exc.errors() if error["type"] in ABSENT_ERRORS)
+        if not absent:
+            raise
+        raise RuntimeError(
+            f"Required settings are missing or empty: {', '.join(absent)}. On the host, run through mise "
+            "(`mise run <task>`, or a shell where mise is activated); in a container, provide them "
+            "as environment variables (Docker Compose reads .env)."
+        ) from exc
+
+
+settings = load_settings()

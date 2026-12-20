@@ -23,7 +23,7 @@ Repositories provide framework-agnostic data access. Follow `app/domains/users/r
 - Every custom read applies `self._apply_user_scope(query)` before execution, even
   when a user-context caller always passes their own id -- it's free defense in
   depth against a future caller that doesn't (see `APIKeyRepository.get_by_user_id`).
-  For literal `select(...)` calls, `just architecture-check` (rule
+  For literal `select(...)` calls, `mise run architecture-check` (rule
   `unscoped-repository-read`) checks that the call is present, never that the query
   is correctly scoped; correctness stays a review concern.
   ```python
@@ -47,4 +47,4 @@ Repositories provide framework-agnostic data access. Follow `app/domains/users/r
       return query
   ```
 
-Never commit: mutations only flush or refresh (`just architecture-check`, rule `no-commit-in-domain`). Do not import another domain's model or repository; cross-domain behavior belongs in services. `just architecture-check` also decides the cross-domain import rule, so write it correctly rather than auditing it.
+Never commit: mutations only flush or refresh (`mise run architecture-check`, rule `no-commit-in-domain`). Do not import another domain's model or repository; cross-domain behavior belongs in services. `mise run architecture-check` also decides the cross-domain import rule, so write it correctly rather than auditing it.

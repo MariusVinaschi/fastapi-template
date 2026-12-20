@@ -5,7 +5,7 @@
 ## Validation
 
 - ACs: <!-- ids and spec link, or not applicable -->
-- `just check`: <!-- passed / limitation -->
+- `mise run check`: <!-- passed / limitation -->
 - Review: <!-- Approve -->
 
 ## Merge risk

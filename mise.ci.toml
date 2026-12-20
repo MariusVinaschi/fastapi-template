@@ -1,0 +1,12 @@
+# CI environment, selected by MISE_ENV=ci in .github/workflows; layered on mise.toml.
+# Nothing is provisioned by `mise run setup` there, so consent is explicit.
+# The PostgreSQL service in ci.yml must use these coordinates and mise.toml's
+# APP_DB_USER/APP_DB_PASSWORD: services start before mise can provide them.
+[env]
+WORKFLOW_ALLOW_UNPROVISIONED_DB = "1"
+APP_DB_HOST = "localhost"
+APP_DB_PORT = "5432"
+# Two distinct names are mandatory, with no override. Only the test database
+# is created: the application one must never be reachable here.
+APP_DB_NAME = "fastapi_template_app"
+APP_DB_TEST_NAME = "fastapi_template_test"

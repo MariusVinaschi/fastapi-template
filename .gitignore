@@ -128,7 +128,6 @@ celerybeat.pid
 
 # Environments
 .env
-.env.local
 # .worktree/ is no longer created; ignored so upgraded checkouts stay clean.
 .worktree/
 .env.worktree
@@ -173,3 +172,10 @@ cython_debug/
 
 # PyPI configuration file
 .pypirc
+
+# Legacy local overrides, no longer read: move them to mise.local.toml
+.env.local
+# mise personal overrides
+mise.local.toml
+mise.*.local.toml
+.vscode/.env.mise
