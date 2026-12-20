@@ -210,3 +210,12 @@ def test_main_reports_an_unparsable_changed_file(repo, monkeypatch, capsys):
 
     assert mutation_diff.main() == 2
     assert "app/broken.py" in capsys.readouterr().err
+
+
+def test_main_reports_an_unreadable_changed_file(repo, monkeypatch, capsys):
+    (repo / "app/latin1.py").write_bytes(b"NAME = '\xe9'\n")
+    monkeypatch.setattr(mutation_diff, "ROOT", repo)
+    monkeypatch.setattr(sys, "argv", ["mutation_diff", "main"])
+
+    assert mutation_diff.main() == 2
+    assert "Cannot read a changed file" in capsys.readouterr().err

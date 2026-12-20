@@ -174,6 +174,9 @@ def main() -> int:
             raise
         print(f"Cannot parse changed file {error.filename}: {error}", file=sys.stderr)
         return 2
+    except (OSError, UnicodeDecodeError) as error:
+        print(f"Cannot read a changed file: {error}", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":
