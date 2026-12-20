@@ -7,7 +7,7 @@ by prefect.yaml so triggers like `run_deployment("create-user-flow/create-user-f
 keep working.
 
 Usage:
-    just serve-flows
+    mise run serve-flows
     # or: uv run serve-flows
 
 Requires PREFECT_API_URL to point at the running Prefect server (from the host,

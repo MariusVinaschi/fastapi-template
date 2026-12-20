@@ -24,7 +24,7 @@ class UserRepository(CreateRepositoryMixin, UpdateRepositoryMixin,
 
 ## Scoping (data security)
 
-For literal `select(...)` calls, `just architecture-check` (rule
+For literal `select(...)` calls, `mise run architecture-check` (rule
 `unscoped-repository-read`) checks that this ritual is *present* — never that a
 query is *correctly* scoped. Passing it is not evidence of correctness; scoping logic
 is still a review concern.

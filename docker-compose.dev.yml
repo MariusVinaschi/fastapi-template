@@ -1,6 +1,7 @@
 # Development PostgreSQL owned by this project.
 # One container shared by every worktree; each checkout owns two databases in it.
-# Port 5433 is deliberate: 5432 is commonly taken by another project's container.
+# Host port DEV_DB_PORT (5433 by default, set in mise.toml): 5432 is commonly
+# taken by another project's container.
 name: fastapi-template-dev
 
 services:
@@ -12,7 +13,7 @@ services:
       POSTGRES_PASSWORD: ${APP_DB_PASSWORD:-fastapitemplatepassword}
       POSTGRES_DB: postgres
     ports:
-      - "127.0.0.1:5433:5432"
+      - "127.0.0.1:${DEV_DB_PORT:-5433}:5432"
     volumes:
       - development_postgres:/var/lib/postgresql/data
     healthcheck:
