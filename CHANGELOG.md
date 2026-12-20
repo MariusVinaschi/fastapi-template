@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v2.0.0-rc.1 (2026-12-20)
+
+- Initial Release
+
+## v2.0.0-rc.1 (2026-12-20)
+
+- Initial Release
+
 ## v2.0.0-rc.1 (2026-09-24)
 
 - Initial Release

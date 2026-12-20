@@ -3,12 +3,12 @@
 ## Essential invariants
 
 - Business logic belongs in app/domains; no FastAPI/Prefect imports there.
-  Their structural form is checked by just architecture-check; review still
+  Their structural form is checked by mise run architecture-check; review still
   evaluates architectural intent, scope, exceptions and semantic correctness.
 - API services use for_user; deliberate system operations use for_system.
   Permissions are deny-by-default and repositories scope rows in SQL. Construction
   discipline, commit discipline and scoping presence are decided by
-  mechanically by just architecture-check; permission correctness and design
+  mechanically by mise run architecture-check; permission correctness and design
   intent still belong to review.
 - Repositories flush, never commit. HTTP requests and Prefect flows own
   transaction boundaries. Workers must not import app/api.
@@ -20,21 +20,24 @@
 
 ## Commands
 
-Use just for project operations:
-- just setup: locked dependencies, dev PostgreSQL container, isolated DBs,
+Use mise for tools, the host environment and project operations (`mise tasks`
+lists them). mise.toml pins Python and uv and provides the environment, which
+wins over shell variables; host commands refuse to run outside mise. .env is for
+Docker Compose only.
+- mise run setup: locked dependencies, dev PostgreSQL container, isolated DBs,
   migrations, API port.
-- just dev: foreground API with reload; just status shows its port.
-- just test [pytest arguments]: all tests including configured BDD.
-- just test-unit / just test-integration / just bdd: focused suites.
-- just mutate-diff [base]: mutmut on the app/ functions changed since base
-  (main); exits 1 if a mutant is not killed. Run by review and CI, not just check.
-  just mutate "<mutmut filter>" runs explicit mutants.
-- just check: lint, format check, types, complexipy <=12, architecture, tests
-  with coverage.
-- just architecture-check: structural invariants alone. No database, no setup.
-- just format: explicit formatting; checks do not rewrite code.
-- just migrate / just migrate-create "message": worktree database migrations.
-- just cleanup: drops this checkout's two databases; retains the shared
+- mise run dev: foreground API with reload; mise run status shows its port.
+- mise run test [pytest arguments]: all tests including configured BDD.
+- mise run test-unit / mise run test-integration / mise run bdd: focused suites.
+- mise run mutate-diff [base]: mutmut on the app/ functions changed since base
+  (main); exits 1 if a mutant is not killed. Run by review and CI, not check.
+  mise run mutate "<mutmut filter>" runs explicit mutants.
+- mise run check: lint, format check, types, complexipy <=12, architecture,
+  tests with coverage.
+- mise run architecture-check: structural invariants alone. No database, no setup.
+- mise run format: explicit formatting; checks do not rewrite code.
+- mise run migrate / mise run migrate-create "message": worktree database migrations.
+- mise run cleanup: drops this checkout's two databases; retains the shared
   development container and Git worktree. Run only when data is disposable.
 
 ## Read on demand

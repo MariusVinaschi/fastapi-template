@@ -165,7 +165,7 @@ asyncio_default_fixture_loop_scope = "function"
 pythonpath = ["."]
 
 # =============================================================================
-# Import Linter: the architecture contracts (just architecture-check)
+# Import Linter: the architecture contracts (mise run architecture-check)
 # =============================================================================
 [tool.importlinter]
 root_package = "app"
@@ -217,7 +217,7 @@ protected_modules = ["app.domains.sessions.repository"]
 allowed_importers = ["app.domains.sessions"]
 
 # =============================================================================
-# Mutation testing (just mutate). Run serially: integration tests share
+# Mutation testing (mise run mutate-diff). Run serially: integration tests share
 # one test database whose schema db_session creates and drops.
 # =============================================================================
 [tool.mutmut]

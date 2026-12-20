@@ -1,4 +1,4 @@
-"""CLI behind just mutate-diff: mutmut on exactly the mutants of app/ functions changed since a base.
+"""CLI behind mise run mutate-diff: mutmut on exactly the mutants of app/ functions changed since a base.
 
 Mutant selection asks mutmut itself (its config, mutant generation and naming).
 Those are internal APIs, so pyproject.toml pins mutmut to one minor version.

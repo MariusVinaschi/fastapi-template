@@ -6,7 +6,7 @@ after human acceptance-criteria approval. Bind them using pytest-bdd in
 a nearby `conftest.py`. Shared application and database fixtures come from
 the repository's root `conftest.py`.
 
-`just test` includes this suite once. `just bdd` runs only this directory.
+`mise run test` includes this suite once. `mise run bdd` runs only this directory.
 No feature files is a valid initial state; unbound scenarios, missing steps
 and collection errors are failures.
 Keep implementation details out of scenario text. Do not create placeholder

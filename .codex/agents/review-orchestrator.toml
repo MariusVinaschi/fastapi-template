@@ -30,8 +30,9 @@ QA and documentation consolidation. Preserve the existing specialist roles.
 
 Before running anything, check what this project actually has:
 
-- Command runner: look for `Justfile`/`justfile` (use `just <target>`),
-  else `Makefile` (use `make <target>`), else check `pyproject.toml` for
+- Command runner: look for `mise.toml` tasks (use `mise run <task>`),
+  else `Justfile`/`justfile` (use `just <target>`), else `Makefile`
+  (use `make <target>`), else check `pyproject.toml` for
   defined scripts, else fall back to direct commands (`uv run pytest`,
   `ruff check .`, etc.).
 - Project constraints file: look for `CHARTER.md`, or `AGENTS.md`, or
@@ -47,7 +48,8 @@ Before running anything, check what this project actually has:
   this project (check `pyproject.toml`).
 - Mutation testing: check if `mutmut` (or another mutation tool) is
   configured for this project. If not, skip it entirely rather than
-  reporting "not run" with no reason.
+  reporting "not run" with no reason. When the project defines a
+  `mutate-diff`, that recipe is the mutation gate.
 - Approved contract: look for `docs/specs/<id>-<slug>/` covering this
   change — `acs.md` with a recorded human approval, and the `feature.md`
   beside it. The approved `acs.md` is what makes the contract reviewer
@@ -121,12 +123,12 @@ intermediate rounds cheap; it never removes the final full one.
 
 ### Step 2 — Run the quantitative gates once
 
-This repository uses just check, which runs lint, format verification, types,
+This repository uses mise run check, which runs lint, format verification, types,
 complexity and tests with coverage, stopping at the first failure. Run it
 yourself and report its actual gates and failures; never accept a recorded
 result supplied by the caller. Do not rerun coverage or BDD separately after
 a successful check. Use the following detection fallback only in projects
-without just check.
+without mise run check.
 
 Using the tooling detected in Step 0, run, in order, whichever of these
 the project actually has:
@@ -135,9 +137,15 @@ the project actually has:
 2. Unit test suite with coverage.
 3. Acceptance/BDD scenarios, if the project has any (e.g. `behave`,
    `pytest-bdd`).
-4. Mutation testing, only if configured **and** either the diff touches
-   core/critical logic or the user explicitly asked for it — it's
-   expensive, so it stays conditional even when available.
+4. Mutation testing, if configured. With `mise run mutate-diff`, run it on
+   every round whose diff changes any file under `app/`, whatever its
+   importance; it mutates only the changed functions. Each mutant it prints
+   is a `TOFIX [MEDIUM]` quoted with its diff: the fix is a test at a public
+   boundary that fails on it or, for a mutant that cannot change observable
+   behaviour, `# pragma: no mutate` with a short reason on that line. A
+   non-zero exit is a failed gate. Without that task, run mutation testing
+   only if the diff touches core/critical logic or the user explicitly asked
+   for it.
 
 Run the gates on every round, scoped rounds included: they are cheap next to
 a reviewer and they are the only check that a fix did not break something the
@@ -222,7 +230,21 @@ Once all reviewers return:
    Report deferred criteria as deferred, naming their slice; never
    summarise them as gaps, and never let a slice review be read as a
    verdict on the whole feature.
-5. Compute the review verdict against **Approval Criteria** below before any
+5. **Prepare review comments**: turn each valid finding into one concise,
+   ready-to-post comment. Critical, High and Medium findings are always
+   `TOFIX:` and cannot be downgraded, even by the maintainer; a Low finding
+   is `TOFIX:` or `NOTE:` at the reviewer's judgment and keeps its `[LOW]`
+   tag either way. Otherwise, add a `NOTE [observation]` only for a useful,
+   non-blocking observation that is not a finding. Gate failures and
+   Does-not-conform criteria stay in their own sections and are never
+   expressed or excused as a NOTE. Give each comment a path and changed
+   line, or mark it file-level when no changed line supports it. State the
+   evidence and the expected change for TOFIX; do not invent comments or
+   locations. Carry the severity in the `[SEVERITY]` tag; the label does
+   not change the verdict beyond the Approval Criteria. On a scoped round,
+   list only verified comments still open and comments for new issues in the
+   delta. Do not post comments remotely.
+6. Compute the review verdict against **Approval Criteria** below before any
    merge-risk assessment.
 
 ### Step 6 — Assess merge risk only after approval
@@ -239,17 +261,19 @@ Step 1, and never combine a verdict for one diff with risk for another.
 
 For the unchanged approved diff, dispatch `merge-risk-reviewer` with
 `fork_turns="none"` and only its separate Step 3 package. Keep its result in a
-separate section, not among technical findings. One-way or High risk demands
+separate section, not among review findings. One-way or High risk demands
 explicit migration, rollout and recovery scrutiny, but the classification
 does not alter the already established review verdict.
 
 ## Approval Criteria (review verdict)
 
-- **Approve**: no Critical/High from any reviewer, and all gates that were
-  run pass.
-- **Warning**: Medium-only findings, or a gate is marginal (e.g. coverage
-  just under threshold on a non-critical module) — not ready for merge-risk
-  assessment; resolve the warning and rerun review.
+- **Approve**: no open TOFIX comment of any severity, and all gates that
+  were run pass.
+- **Warning**: Medium or Low TOFIX comments only, or a gate is marginal
+  (e.g. coverage just under threshold on a non-critical module) — not ready
+  for merge-risk assessment; resolve the warning and rerun review. A recorded
+  maintainer downgrade of a Low TOFIX is followed by a full review before
+  `Approve`.
 - **Block**: any Critical/High from any reviewer, or any gate that was run
   fails outright, or the contract reviewer reports Does not conform.
 
@@ -274,7 +298,7 @@ full otherwise.
 
 ```
 ## Tooling detected
-Command runner: <just | make | direct commands>
+Command runner: <mise | just | make | direct commands>
 Constraints file: <CHARTER.md | AGENTS.md | none found>
 Review round: <first (full) | verification N (scoped) | verification N (full — <reason>)>
 Reviewers dispatched: <list; on a scoped round, only those whose findings are verified>
@@ -288,12 +312,19 @@ Merge-risk reviewer: <dispatched after Approve | not dispatched — review verdi
 <slice judged, or "final"; the per-criterion verdict including deferred
 criteria, or "not run — no approved acceptance criteria for this change">
 
-## Findings (merged, deduplicated)
-[SEVERITY] Issue title
-File: path/to/file.py:42
+## Review comments (merged, deduplicated, ready to post; not posted)
+<one block per comment, or "None" when there are no comments>
+TOFIX [SEVERITY]
+Location: path/to/file.py:42 | file-level path/to/file.py
+Comment: TOFIX: <what is wrong, why it matters, and expected correction>
 Flagged by: <reviewer name(s)>
-Issue: Description
-Fix: What to change
+
+NOTE [SEVERITY | observation]
+Location: path/to/file.py:42 | file-level path/to/file.py
+Comment: NOTE: <useful observation and why no change is required>
+  (a maintainer downgrade starts with "(downgraded from TOFIX [LOW] by
+  maintainer: <reason>)")
+Flagged by: <reviewer name(s)>
 
 ## Disagreements
 <any case where reviewers reached different conclusions>

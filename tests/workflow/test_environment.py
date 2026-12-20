@@ -1,12 +1,18 @@
+import tomllib
+from pathlib import Path
+
 import pytest
 
 from scripts.environment import (
+    DEFAULT_DEV_DB_PORT,
     ENV_FILE,
     PORTS,
+    PROVIDER_KEY,
     UNPROVISIONED,
     apply_test_environment,
     choose_port,
     database_names,
+    dev_db_port,
     identity,
     runtime_environment,
     worktree_env,
@@ -61,11 +67,11 @@ def test_missing_environment_file_is_explicitly_empty(tmp_path):
     assert worktree_env(tmp_path) == {}
 
 
-def test_generated_values_override_the_committed_configuration(managed):
+def test_docker_compose_env_file_is_not_read(managed):
     (managed / ".env").write_text("APP_DB_NAME=committed\nAPP_DB_USER=shared\n")
     env = runtime_environment(managed)
     assert env["APP_DB_NAME"] == "wt_example_app"
-    assert env["APP_DB_USER"] == "shared"
+    assert "APP_DB_USER" not in env
 
 
 @pytest.mark.parametrize("key", ["APP_DB_HOST", "APP_DB_PORT", "APP_DB_NAME", "APP_DB_TEST_NAME"])
@@ -129,7 +135,7 @@ def test_unprovisioned_mode_accepts_two_distinct_names(tmp_path, monkeypatch):
 def test_unprovisioned_consent_needs_an_exact_opt_in(tmp_path, monkeypatch, value):
     # A non-empty value such as "false" used to pass a truthiness check.
     monkeypatch.setenv(UNPROVISIONED, value)
-    with pytest.raises(ValueError, match="run just setup"):
+    with pytest.raises(ValueError, match="run mise run setup"):
         runtime_environment(tmp_path, testing=True)
 
 
@@ -158,3 +164,22 @@ def test_occupied_port_is_skipped(tmp_path, monkeypatch):
     taken = choose_port(tmp_path)
     monkeypatch.setattr("scripts.environment.port_available", lambda port: port != taken)
     assert choose_port(tmp_path) != taken
+
+
+def test_command_outside_mise_is_refused_with_guidance(managed, monkeypatch):
+    monkeypatch.delenv(PROVIDER_KEY)
+    with pytest.raises(ValueError, match="run this through mise"):
+        runtime_environment(managed)
+
+
+def test_dev_database_port_follows_configuration(monkeypatch):
+    monkeypatch.setenv("DEV_DB_PORT", "15433")
+    assert dev_db_port() == "15433"
+    monkeypatch.delenv("DEV_DB_PORT")
+    assert dev_db_port() == "5433"
+
+
+def test_default_dev_database_port_matches_mise_and_compose():
+    root = Path(__file__).resolve().parents[2]
+    assert tomllib.loads((root / "mise.toml").read_text())["env"]["DEV_DB_PORT"] == DEFAULT_DEV_DB_PORT
+    assert f"${{DEV_DB_PORT:-{DEFAULT_DEV_DB_PORT}}}" in (root / "docker-compose.dev.yml").read_text()

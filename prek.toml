@@ -1,6 +1,6 @@
 # prek: format (ruff), lint (ruff check --fix), type-check (ty), commit message (Conventional Commits)
-# Install: uv run prek install && uv run prek install --hook-type commit-msg
-# Run manually: uv run prek run --all-files
+# Install: mise run prek-install
+# Run manually: mise run prek-run
 
 [[repos]]
 repo = "https://github.com/astral-sh/ruff-pre-commit"
@@ -16,7 +16,7 @@ hooks = [
   {
     id = "architecture-check",
     name = "architecture-check",
-    entry = "just architecture-check",
+    entry = "mise run architecture-check",
     language = "system",
     pass_filenames = false,
   },
