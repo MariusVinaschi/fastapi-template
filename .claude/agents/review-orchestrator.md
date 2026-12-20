@@ -234,7 +234,8 @@ Once all reviewers return:
    line, or mark it file-level when no changed line supports it. State the
    evidence and the expected change for TOFIX; do not invent comments or
    locations. Carry the severity in the `[SEVERITY]` tag; the label does not
-   change the verdict. Do not post comments remotely.
+   change the verdict beyond the Approval Criteria. Do not post comments
+   remotely.
 6. Compute the review verdict against **Approval Criteria** below before any
    merge-risk assessment.
 
@@ -258,10 +259,10 @@ classification does not alter the already established review verdict.
 
 ## Approval Criteria (review verdict)
 
-- **Approve**: no Critical/High from any reviewer, and all gates that were
-  run pass.
-- **Warning**: Medium-only findings, or a gate is marginal (e.g. coverage
-  just under threshold on a non-critical module) — not ready for merge-risk
+- **Approve**: no open TOFIX comment of any severity, and all gates that
+  were run pass.
+- **Warning**: Medium or Low TOFIX comments only, or a gate is marginal (e.g.
+  coverage just under threshold on a non-critical module) — not ready for merge-risk
   assessment; resolve the warning and rerun review.
 - **Block**: any Critical/High from any reviewer, or any gate that was run
   fails outright, or the contract reviewer reports Does not conform.

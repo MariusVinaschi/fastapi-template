@@ -145,8 +145,9 @@ Give each comment a path and changed line. If no changed line supports it, use
 a file-level comment; never invent a line or add filler comments. The maintainer
 confirms or changes the classification before merge, and a downgrade from
 TOFIX to NOTE is recorded in the comment. Failing gates and unmet acceptance
-criteria are reported in their own sections; a NOTE never excuses them. After fixing a TOFIX, rerun the
-affected checks and review the changed diff.
+criteria are reported in their own sections; a NOTE never excuses them. Any
+open TOFIX, whatever its severity, prevents `Approve`. After fixing a TOFIX,
+rerun the affected checks and review the changed diff.
 
 The review output holds these ready-to-post comments. Once a PR exists, posting
 them to GitHub is a separate remote action requiring explicit authorization;
@@ -162,7 +163,9 @@ independent work where possible; never silently reclassify a TOFIX as NOTE.
 Honor any task-specific time or cost limit agreed with the maintainer. This
 stop rule bounds the implementer's attempts; the scoped-round limit below
 bounds the review's shape. They are independent, and escalating to the
-maintainer resets neither count.
+maintainer does not reset the scoped-round count. When the maintainer
+authorizes more attempts, they set how many; the stop rule applies again once
+those are spent.
 
 QA maps the accepted criteria to demonstrated behavior. Automate verifiable
 checks; ask the human for product judgments automation cannot settle. A green
