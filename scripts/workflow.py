@@ -78,6 +78,12 @@ def cleanup(root: Path) -> int:
     return 0
 
 
+def verify_env(root: Path) -> int:
+    """Refuse a foreign .env.worktree, or an override that moves this checkout's databases."""
+    runtime_environment(root)
+    return 0
+
+
 def status(root: Path) -> int:
     values = worktree_env(root)
     if not values:
@@ -90,11 +96,11 @@ def status(root: Path) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["setup", "cleanup", "status"])
+    parser.add_argument("command", choices=["setup", "cleanup", "status", "verify-env"])
     args = parser.parse_args()
     try:
         require_mise()
-        commands = {"setup": setup, "cleanup": cleanup, "status": status}
+        commands = {"setup": setup, "cleanup": cleanup, "status": status, "verify-env": verify_env}
         return commands[args.command](ROOT)
     except (ValueError, OSError, subprocess.CalledProcessError) as exc:
         print(f"Workflow error: {exc}", file=sys.stderr)

@@ -51,11 +51,12 @@ your shell, so an ambient value such as `APP_DB_NAME=other mise run test` is
 replaced by the `.env.worktree` value. Override variables in `mise.local.toml`.
 `.env.local` is no longer read: move any overrides from it to `mise.local.toml`.
 
-Only setup, cleanup, status and the test bootstrap verify `.env.worktree`
-(its `WORKTREE_ROOT`, and that no override moves the owned databases). `dev`,
-`migrate`, `migrate-down`, `migrate-create` and `create-user` trust whatever
-mise loaded: an `APP_DB_*` set in `mise.local.toml`, or an `.env.worktree`
-copied from another checkout, points them at that database.
+mise already beats shell variables, but not an `.env.worktree` copied from
+another checkout or an `APP_DB_*` set in `mise.local.toml`. A hidden
+`verify-env` task therefore runs before `dev`, the `migrate*` tasks,
+`create-user` and `smoke-migrations`: it refuses a file whose `WORKTREE_ROOT`
+is not this checkout and any value that moves its owned databases. Setup,
+cleanup and the test bootstrap apply the same check themselves.
 
 Docker Compose publishes its host ports from variables set in `mise.toml`, with
 the same defaults in the Compose files: `DEV_DB_PORT` (5433), `DOCKER_DB_PORT`
@@ -91,9 +92,8 @@ supported.
 reuses the same identity, port and token. Ownership is verified from the database
 comment and the local token. An existing database with no token, or another
 checkout's token, is rejected rather than adopted — inspect it manually. An
-`.env.worktree` whose `WORKTREE_ROOT` does not match the current path is refused
-by setup, cleanup, status and the test bootstrap, so a moved or copied checkout
-cannot claim another's resources through them.
+`.env.worktree` whose `WORKTREE_ROOT` does not match the current path is refused,
+so a moved or copied checkout cannot claim another's resources.
 
 `cleanup` drops exactly the two owned databases and removes `.env.worktree`. Active connections cause a failure rather than forced
 termination. Repeated cleanup is harmless. A missing or foreign environment file

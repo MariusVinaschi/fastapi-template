@@ -1,9 +1,11 @@
 import subprocess
+import tomllib
+from pathlib import Path
 
 import pytest
 
 from scripts import workflow
-from scripts.environment import ENV_FILE, OWNED_KEYS, UNPROVISIONED, worktree_env
+from scripts.environment import ENV_FILE, OWNED_KEYS, UNPROVISIONED, worktree_env, write_env
 
 
 @pytest.fixture
@@ -66,3 +68,16 @@ def test_setup_warns_about_a_legacy_env_local(isolated_setup, monkeypatch, capsy
     (isolated_setup / ".env.local").write_text("APP_DB_HOST=localhost\n")
     workflow.setup(isolated_setup)
     assert "move its overrides to mise.local.toml" in capsys.readouterr().err
+
+
+def test_verify_env_refuses_an_environment_file_from_another_checkout(isolated_setup):
+    write_env(isolated_setup / ENV_FILE, {"WORKTREE_ROOT": str(isolated_setup / "elsewhere")})
+    with pytest.raises(ValueError, match="another checkout"):
+        workflow.verify_env(isolated_setup)
+
+
+def test_database_tasks_verify_the_environment_first():
+    tasks = tomllib.loads((Path(__file__).resolve().parents[2] / "mise.toml").read_text())["tasks"]
+    guarded = ["dev", "migrate", "migrate-create", "migrate-down", "migrate-history", "create-user", "smoke-migrations"]
+    for name in guarded:
+        assert "verify-env" in tasks[name].get("depends", []), name

@@ -306,7 +306,7 @@ mise run init-prefect
 mise run docker:build:worker
 
 # 5. Deploy flows
-prefect deploy --all
+mise exec -- prefect deploy --all
 
 # 6. Trigger runs from the Prefect UI or CLI
 ```

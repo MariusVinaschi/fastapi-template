@@ -79,8 +79,17 @@ description = "Prepare this checkout: env file, dependencies, database container
 depends = ["env-init", "sync"]
 run = "uv run --locked python -m scripts.workflow setup"
 
+# mise already beats shell variables, but not a copied .env.worktree or an
+# APP_DB_* in mise.local.toml; every database-touching task depends on this.
+[tasks.verify-env]
+description = "Refuse a foreign .env.worktree or an override that moves this checkout's databases"
+hide = true
+quiet = true
+run = "uv run --locked python -m scripts.workflow verify-env"
+
 [tasks.dev]
 description = "Run FastAPI with reload, on this checkout's port and database"
+depends = ["verify-env"]
 run = '''
 [ "${WORKTREE_READY:-}" = "1" ] || { echo "Run mise run setup first"; exit 1; }
 exec uv run --locked fastapi dev app/api/main.py --host 127.0.0.1 --port "$APP_PORT"
@@ -188,23 +197,28 @@ run = [
 
 [tasks.migrate]
 description = "Apply migrations to this checkout's database"
+depends = ["verify-env"]
 run = "uv run --locked alembic upgrade head"
 
 [tasks.migrate-create]
 description = "Autogenerate a migration"
+depends = ["verify-env"]
 usage = 'arg "<message>" help="Migration message"'
 run = 'uv run --locked alembic revision --autogenerate -m "${usage_message?}"'
 
 [tasks.migrate-down]
 description = "Revert the last migration"
+depends = ["verify-env"]
 run = "uv run --locked alembic downgrade -1"
 
 [tasks.migrate-history]
 description = "Show migration history"
+depends = ["verify-env"]
 run = "uv run --locked alembic history"
 
 [tasks.create-user]
 description = "Create the default user"
+depends = ["verify-env"]
 run = "uv run --locked generate-user"
 
 # -----------------------------------------------------------------------------
@@ -264,7 +278,7 @@ depends = ["docker:build:*"]
 
 [tasks.smoke-migrations]
 description = "Build and run the migrations image: catches an env.py import check cannot"
-depends = ["env-init", "docker:build:migrations"]
+depends = ["env-init", "verify-env", "docker:build:migrations"]
 # .env supplies the credentials; -e overrides only what differs in-network.
 # Names without values are read from this environment, keeping secrets out of argv.
 run = '''
