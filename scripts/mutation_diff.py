@@ -148,8 +148,8 @@ def run(root: Path, base: str) -> int:
         print(f"No mutant in app/ functions changed since {base}.")
         return 0
     print(f"{len(selection.mutants)} mutant(s) in app/ functions changed since {base}.", flush=True)
+    # Named mutants are always re-tested, so the map is the only cache to clear.
     (root / STATS).unlink(missing_ok=True)
-    # Named mutants are always re-tested, never read from earlier runs.
     # Serial: integration tests share one test database.
     code = subprocess.run([*MUTMUT, "run", "--max-children", "1", *selection.mutants], cwd=root).returncode
     if code:
@@ -169,6 +169,9 @@ def main() -> int:
         print(f"{' '.join(error.cmd)} failed:\n{error.stderr or ''}", file=sys.stderr)
         return 2
     except SyntaxError as error:
+        # Only the changed sources are parsed under their app/ path.
+        if not str(error.filename).startswith("app/"):
+            raise
         print(f"Cannot parse changed file {error.filename}: {error}", file=sys.stderr)
         return 2
 
