@@ -14,8 +14,8 @@ mise run check
 mise run cleanup
 ```
 
-`setup` copies a missing `.env` (Docker Compose only) from its sample without
-changing an existing one, syncs locked dependencies, starts the development PostgreSQL
+`setup` creates a missing `.env` (Docker Compose only) from its sample with a
+generated `SECRET_KEY`, without changing an existing one, syncs locked dependencies, starts the development PostgreSQL
 container, picks an API port in 18000–18999, creates an application and test
 database, and migrates only the application database. The test fixture manages
 its own tables.
