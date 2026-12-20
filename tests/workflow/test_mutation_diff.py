@@ -185,3 +185,28 @@ def test_main_reports_a_failed_git_command(repo, monkeypatch, capsys):
 
     assert mutation_diff.main() == 2
     assert "merge-base" in capsys.readouterr().err
+
+
+def test_run_rebuilds_the_test_map_before_mutating(selected, monkeypatch, tmp_path):
+    selected("app.a.x_f__mutmut_1")
+    write(tmp_path, "mutants/mutmut-stats.json", "{}")
+    fake = use(monkeypatch, FakeMutmut(results="    app.a.x_f__mutmut_1: killed\n"))
+    real = fake.__call__
+    seen = []
+    monkeypatch.setattr(
+        mutation_diff.subprocess,
+        "run",
+        lambda command, **kwargs: seen.append((tmp_path / mutation_diff.STATS).exists()) or real(command, **kwargs),
+    )
+
+    assert mutation_diff.run(tmp_path, "main") == 0
+    assert seen[0] is False
+
+
+def test_main_reports_an_unparsable_changed_file(repo, monkeypatch, capsys):
+    write(repo, "app/broken.py", "def broken(:\n")
+    monkeypatch.setattr(mutation_diff, "ROOT", repo)
+    monkeypatch.setattr(sys, "argv", ["mutation_diff", "main"])
+
+    assert mutation_diff.main() == 2
+    assert "app/broken.py" in capsys.readouterr().err

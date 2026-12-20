@@ -104,8 +104,8 @@ scenario must be bound to a collected pytest-bdd test. Full collection checks
 bindings before marker filtering; focused file runs deliberately remain focused.
 
 CI installs locked dependencies and invokes the same just recipes against its
-own PostgreSQL 17 service. Preserve the existing three CI job names used by
-branch protection. On pull requests, the Mutation job runs just mutate-diff
+own PostgreSQL 17 service. Preserve the names of the three CI jobs that
+branch protection requires. On pull requests, the Mutation job runs just mutate-diff
 against the target branch. It mutates only the functions mutmut can mutate, so
 changed module-level code, class bodies and functions under if/try are listed
 rather than mutated. It is not a required check. `just check` runs the gates

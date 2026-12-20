@@ -146,6 +146,7 @@ jobs:
       APP_DB_NAME: fastapi_template_app
       APP_DB_TEST_NAME: fastapi_template_test
 
+    # Same database service as the test job: keep the two in sync.
     services:
       postgres:
         image: postgres:17

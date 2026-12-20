@@ -20,6 +20,9 @@ from mutmut.utils.format_utils import get_mutant_name
 
 ROOT = Path(__file__).resolve().parents[1]
 MUTMUT = [sys.executable, "-m", "mutmut"]
+# mutmut maps tests to functions once and only adds new tests later; rebuilding
+# the map each run keeps a local verdict identical to a fresh CI one.
+STATS = Path("mutants/mutmut-stats.json")
 HUNK = re.compile(r"^@@ -\S+ \+(\d+)(?:,(\d+))? @@")
 FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
 # Statuses needing no follow-up; any other one fails the run.
@@ -71,14 +74,14 @@ def first_line(node: ast.FunctionDef | ast.AsyncFunctionDef) -> int:
     return min([node.lineno, *(decorator.lineno for decorator in node.decorator_list)])
 
 
-def function_spans(source: str) -> list[tuple[str, int, int]]:
+def function_spans(source: str, filename: str = "<source>") -> list[tuple[str, int, int]]:
     """mutmut's mangled name and line span of each function it mutates.
 
     It mutates module-level functions and the methods of module-level classes;
     anything nested is part of its enclosing function.
     """
     spans = []
-    for node in ast.parse(source).body:
+    for node in ast.parse(source, filename).body:
         if isinstance(node, FUNCTIONS):
             spans.append((f"x_{node.name}", first_line(node), node.end_lineno or node.lineno))
         elif isinstance(node, ast.ClassDef):
@@ -97,7 +100,7 @@ def code_lines(source: str, lines: set[int]) -> list[int]:
 
 
 def select_file(path: str, source: str, lines: set[int], selection: Selection) -> None:
-    spans = function_spans(source)
+    spans = function_spans(source, path)
     changed = {name for name, start, end in spans if any(start <= line <= end for line in lines)}
     selection.mutants += [
         get_mutant_name(Path(path), name)
@@ -113,7 +116,7 @@ def select(root: Path, changes: dict[str, set[int]]) -> Selection:
     selection = Selection()
     for path, lines in sorted(changes.items()):
         if config().should_mutate(path) and (root / path).is_file():
-            select_file(path, (root / path).read_text(), lines, selection)
+            select_file(path, (root / path).read_text(encoding="utf-8"), lines, selection)
     return selection
 
 
@@ -145,6 +148,8 @@ def run(root: Path, base: str) -> int:
         print(f"No mutant in app/ functions changed since {base}.")
         return 0
     print(f"{len(selection.mutants)} mutant(s) in app/ functions changed since {base}.", flush=True)
+    (root / STATS).unlink(missing_ok=True)
+    # Named mutants are always re-tested, never read from earlier runs.
     # Serial: integration tests share one test database.
     code = subprocess.run([*MUTMUT, "run", "--max-children", "1", *selection.mutants], cwd=root).returncode
     if code:
@@ -162,6 +167,9 @@ def main() -> int:
         return run(ROOT, base)
     except subprocess.CalledProcessError as error:
         print(f"{' '.join(error.cmd)} failed:\n{error.stderr or ''}", file=sys.stderr)
+        return 2
+    except SyntaxError as error:
+        print(f"Cannot parse changed file {error.filename}: {error}", file=sys.stderr)
         return 2
 
 

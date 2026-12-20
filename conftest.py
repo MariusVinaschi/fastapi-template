@@ -7,7 +7,7 @@ from scripts.environment import runtime_environment
 
 ROOT = Path(__file__).parent
 # mutmut runs a copy of this file from mutants/; the environment is the checkout's.
-if ROOT.name == "mutants":
+if ROOT.name == "mutants" and (ROOT.parent / "pyproject.toml").is_file():
     ROOT = ROOT.parent
 os.environ.update(runtime_environment(ROOT, testing=True))
 pytest_plugins = ["scripts.pytest_workflow"]
