@@ -45,6 +45,7 @@ dev = [
     "asyncpg>=0.31.0",
     "complexipy>=8.0.1",
     "import-linter>=2.15",
+    "mutmut>=3.8.1,<3.9",
     "prek<=0.3.4",
     "pyjwt>=2.11.0",
     "pytest>=9.0.2",
@@ -214,6 +215,30 @@ name = "The sessions repository is private to its domain"
 type = "protected"
 protected_modules = ["app.domains.sessions.repository"]
 allowed_importers = ["app.domains.sessions"]
+
+# =============================================================================
+# Mutation testing (mise run mutate-diff). Run serially: integration tests share
+# one test database whose schema db_session creates and drops.
+# =============================================================================
+[tool.mutmut]
+source_paths = ["app"]
+# Declarations and wiring, no behaviour a test should pin down.
+do_not_mutate = [
+    "app/domains/*/models.py",
+    "app/infrastructure/config.py",
+    "app/infrastructure/logging_config.py",
+    "app/infrastructure/observability.py",
+    "app/api/main.py",
+    "app/api/router.py",
+    "app/scripts/*",
+    "app/workers/*",
+]
+# Gherkin scenarios are acceptance checks, too slow to rerun for every mutant;
+# tests/workflow checks repository tooling, not app/.
+pytest_add_cli_args_test_selection = ["tests", "--ignore=tests/workflow"]
+also_copy = ["conftest.py", "scripts"]
+process_isolation = "forkserver"
+forkserver_warmup = "none"
 
 [tool.ty.src]
 include = ["app"]

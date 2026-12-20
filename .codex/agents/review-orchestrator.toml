@@ -48,7 +48,8 @@ Before running anything, check what this project actually has:
   this project (check `pyproject.toml`).
 - Mutation testing: check if `mutmut` (or another mutation tool) is
   configured for this project. If not, skip it entirely rather than
-  reporting "not run" with no reason.
+  reporting "not run" with no reason. When the project defines a
+  `mutate-diff`, that recipe is the mutation gate.
 - Approved contract: look for `docs/specs/<id>-<slug>/` covering this
   change — `acs.md` with a recorded human approval, and the `feature.md`
   beside it. The approved `acs.md` is what makes the contract reviewer
@@ -136,9 +137,15 @@ the project actually has:
 2. Unit test suite with coverage.
 3. Acceptance/BDD scenarios, if the project has any (e.g. `behave`,
    `pytest-bdd`).
-4. Mutation testing, only if configured **and** either the diff touches
-   core/critical logic or the user explicitly asked for it — it's
-   expensive, so it stays conditional even when available.
+4. Mutation testing, if configured. With `mise run mutate-diff`, run it on
+   every round whose diff changes any file under `app/`, whatever its
+   importance; it mutates only the changed functions. Each mutant it prints
+   is a `TOFIX [MEDIUM]` quoted with its diff: the fix is a test at a public
+   boundary that fails on it or, for a mutant that cannot change observable
+   behaviour, `# pragma: no mutate` with a short reason on that line. A
+   non-zero exit is a failed gate. Without that task, run mutation testing
+   only if the diff touches core/critical logic or the user explicitly asked
+   for it.
 
 Run the gates on every round, scoped rounds included: they are cheap next to
 a reviewer and they are the only check that a fix did not break something the

@@ -142,6 +142,18 @@ run = "uv run --locked pytest -m integration"
 description = "Run the BDD suite; an empty suite passes, unbound scenarios fail"
 run = "uv run --locked pytest features || [ $? -eq 5 ]"
 
+[tasks.mutate-diff]
+description = "Mutate the app/ functions changed since a base (default main); exits 1 if a mutant is not killed"
+depends = ["verify-env"]
+run = "uv run --locked python -m scripts.mutation_diff"
+
+# Without filters it runs every mutant of app/. Never raise --max-children:
+# the test database is shared.
+[tasks.mutate]
+description = "Run mutmut on name filters, e.g. mise run mutate 'app.domains.users.service.*'"
+depends = ["verify-env"]
+run = "uv run --locked mutmut run --max-children 1"
+
 [tasks.ci-local]
 description = "Run the CI workflow locally in Docker with act; -j <job> runs one job (test jobs need host port 5432 free)"
 # A GitHub token avoids API rate limits when actions download their tools.
@@ -361,7 +373,7 @@ description = "Remove caches and coverage artifacts"
 run = '''
 find . -path ./.venv -prune -o -type d \( -name __pycache__ -o -name .pytest_cache -o -name .ruff_cache -o -name "*.egg-info" \) -exec rm -rf {} + 2>/dev/null || true
 find . -path ./.venv -prune -o -type f \( -name "*.pyc" -o -name "*.pyo" \) -delete
-rm -rf htmlcov/ .coverage coverage.xml
+rm -rf htmlcov/ .coverage coverage.xml mutants/
 '''
 
 [tasks.cleanup]

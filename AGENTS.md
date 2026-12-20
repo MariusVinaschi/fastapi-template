@@ -29,6 +29,9 @@ Docker Compose only.
 - mise run dev: foreground API with reload; mise run status shows its port.
 - mise run test [pytest arguments]: all tests including configured BDD.
 - mise run test-unit / mise run test-integration / mise run bdd: focused suites.
+- mise run mutate-diff [base]: mutmut on the app/ functions changed since base
+  (main); exits 1 if a mutant is not killed. Run by review and CI, not check.
+  mise run mutate "<mutmut filter>" runs explicit mutants.
 - mise run check: lint, format check, types, complexipy <=12, architecture,
   tests with coverage.
 - mise run architecture-check: structural invariants alone. No database, no setup.

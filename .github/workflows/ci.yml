@@ -111,6 +111,51 @@ jobs:
         run: mise run test-cov
 
   # =============================================================================
+  # Mutation testing of the app/ functions a pull request changes
+  # =============================================================================
+  mutation:
+    name: Mutation (mutmut)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    # Mutants run one by one; a very large diff should fail rather than hang.
+    timeout-minutes: 60
+
+    # Same database service as the test job: keep the two in sync.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: fastapitemplateuser
+          POSTGRES_PASSWORD: fastapitemplatepassword
+          POSTGRES_DB: fastapi_template_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          # The diff needs the merge base with the target branch.
+          fetch-depth: 0
+
+      - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
+        with:
+          version: ${{ env.MISE_ACTION_VERSION }}
+          install_args: python uv
+
+      - name: Install dependencies
+        run: mise run sync
+
+      - name: Mutate changed functions
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: mise run mutate-diff "origin/$BASE_REF"
+
+  # =============================================================================
   # Migrations image smoke test
   # =============================================================================
   migrations-image:
