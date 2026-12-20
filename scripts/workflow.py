@@ -43,8 +43,13 @@ def database_user(env: dict[str, str]) -> str:
     return env.get("APP_DB_USER", "fastapitemplateuser")
 
 
+LEGACY_OVERRIDES = ".env.local"
+
+
 def setup(root: Path) -> int:
     # Environment files are bootstrapped by the env-init task setup depends on.
+    if (root / LEGACY_OVERRIDES).exists():
+        print(f"Warning: {LEGACY_OVERRIDES} is no longer read; move its overrides to mise.local.toml", file=sys.stderr)
     values = worktree_env(root) or generated_environment(root)
     # The container port may have been reconfigured since the first setup.
     values["APP_DB_PORT"] = dev_db_port()

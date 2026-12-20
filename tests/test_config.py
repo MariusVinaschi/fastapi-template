@@ -34,11 +34,11 @@ def test_auth_jwt_signing_key_falls_back_to_secret_key(monkeypatch):
 
 def test_missing_required_setting_explains_where_configuration_comes_from(monkeypatch):
     monkeypatch.delenv("SECRET_KEY", raising=False)
-    with pytest.raises(RuntimeError, match="SECRET_KEY.*run through mise.*in Docker, set them in .env"):
+    with pytest.raises(RuntimeError, match="SECRET_KEY.*run through mise.*Docker Compose reads .env"):
         load_settings()
 
 
 def test_empty_secret_key_is_reported_like_a_missing_one(monkeypatch):
     monkeypatch.setenv("SECRET_KEY", "")
-    with pytest.raises(RuntimeError, match="Missing required settings: SECRET_KEY"):
+    with pytest.raises(RuntimeError, match="missing or empty: SECRET_KEY"):
         load_settings()

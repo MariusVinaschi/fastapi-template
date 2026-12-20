@@ -125,17 +125,21 @@ class Settings(BaseSettings):
         return "cookies" in self.AUTH_TOKEN_LOCATIONS
 
 
+# A required value that is empty is as unusable as one that is absent.
+ABSENT_ERRORS = frozenset({"missing", "string_too_short"})
+
+
 def load_settings() -> Settings:
     try:
         return Settings()
     except ValidationError as exc:
-        absent = {"missing", "string_too_short"}
-        missing = sorted(str(error["loc"][0]) for error in exc.errors() if error["type"] in absent)
-        if not missing:
+        absent = sorted(str(error["loc"][0]) for error in exc.errors() if error["type"] in ABSENT_ERRORS)
+        if not absent:
             raise
         raise RuntimeError(
-            f"Missing required settings: {', '.join(missing)}. On the host, run through mise "
-            "(`mise run <task>`, or a shell where mise is activated); in Docker, set them in .env."
+            f"Required settings are missing or empty: {', '.join(absent)}. On the host, run through mise "
+            "(`mise run <task>`, or a shell where mise is activated); in a container, provide them "
+            "as environment variables (Docker Compose reads .env)."
         ) from exc
 
 

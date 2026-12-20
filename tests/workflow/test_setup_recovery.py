@@ -59,3 +59,10 @@ def test_rerun_after_dev_port_change_moves_the_checkout_to_the_new_port(isolated
     monkeypatch.setenv("DEV_DB_PORT", "15433")
     workflow.setup(isolated_setup)
     assert worktree_env(isolated_setup)["APP_DB_PORT"] == "15433"
+
+
+def test_setup_warns_about_a_legacy_env_local(isolated_setup, monkeypatch, capsys):
+    monkeypatch.setattr(workflow.subprocess, "run", lambda command, **kwargs: subprocess.CompletedProcess(command, 0))
+    (isolated_setup / ".env.local").write_text("APP_DB_HOST=localhost\n")
+    workflow.setup(isolated_setup)
+    assert "move its overrides to mise.local.toml" in capsys.readouterr().err

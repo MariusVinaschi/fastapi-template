@@ -1,6 +1,10 @@
+import tomllib
+from pathlib import Path
+
 import pytest
 
 from scripts.environment import (
+    DEFAULT_DEV_DB_PORT,
     ENV_FILE,
     PORTS,
     PROVIDER_KEY,
@@ -173,3 +177,9 @@ def test_dev_database_port_follows_configuration(monkeypatch):
     assert dev_db_port() == "15433"
     monkeypatch.delenv("DEV_DB_PORT")
     assert dev_db_port() == "5433"
+
+
+def test_default_dev_database_port_matches_mise_and_compose():
+    root = Path(__file__).resolve().parents[2]
+    assert tomllib.loads((root / "mise.toml").read_text())["env"]["DEV_DB_PORT"] == DEFAULT_DEV_DB_PORT
+    assert f"${{DEV_DB_PORT:-{DEFAULT_DEV_DB_PORT}}}" in (root / "docker-compose.dev.yml").read_text()

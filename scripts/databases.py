@@ -13,6 +13,8 @@ SAFE_TOKEN = re.compile(r"[0-9a-f]{16,64}")
 
 def ensure_server(root: Path) -> None:
     """The development server is this project's container, never whatever happens to listen."""
+    # Deliberately not isolated like the compose task: the host connects with mise's
+    # APP_DB_USER/APP_DB_PASSWORD, so the container must be created with the same.
     subprocess.run(
         ["docker", "compose", "-f", str(root / COMPOSE_FILE), "up", "-d", "--wait", "--wait-timeout", "60"],
         cwd=root,

@@ -57,9 +57,18 @@ _.file = ".env.worktree"
 # Development
 # -----------------------------------------------------------------------------
 
+# An existing .env is never rewritten; a leftover sample key is only reported.
 [tasks.env-init]
-description = "Create .env (Docker Compose) from .env.sample when missing"
-run = '[ -f .env ] || { cp .env.sample .env; echo "Created .env from .env.sample"; }'
+description = "Create .env (Docker Compose) from .env.sample with a generated SECRET_KEY"
+run = '''
+if [ ! -f .env ]; then
+  key="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+  (umask 077; sed "s|^SECRET_KEY=.*|SECRET_KEY=$key|" .env.sample > .env)
+  echo "Created .env from .env.sample with a generated SECRET_KEY"
+elif grep -q '^SECRET_KEY=change-me' .env; then
+  echo "Warning: .env still uses the sample SECRET_KEY; replace it with a random value" >&2
+fi
+'''
 
 [tasks.sync]
 description = "Install locked dependencies"
@@ -257,13 +266,15 @@ depends = ["docker:build:*"]
 description = "Build and run the migrations image: catches an env.py import check cannot"
 depends = ["env-init", "docker:build:migrations"]
 # .env supplies the credentials; -e overrides only what differs in-network.
+# Names without values are read from this environment, keeping secrets out of argv.
 run = '''
+[ "${WORKTREE_READY:-}" = "1" ] || { echo "Run mise run setup first"; exit 1; }
 docker run --rm --network fastapi-template-dev_default \
   --env-file .env \
   -e APP_DB_HOST=postgres \
   -e APP_DB_PORT=5432 \
-  -e APP_DB_NAME="$APP_DB_NAME" \
-  -e SECRET_KEY="$SECRET_KEY" \
+  -e APP_DB_NAME \
+  -e SECRET_KEY \
   fastapi-template:migrations
 '''
 

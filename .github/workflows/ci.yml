@@ -14,6 +14,7 @@ concurrency:
 env:
   # Every mise command layers mise.ci.toml on mise.toml.
   MISE_ENV: ci
+  # Bump together with release.yml's mise-action version.
   MISE_ACTION_VERSION: 2026.11.5
 
 jobs:
