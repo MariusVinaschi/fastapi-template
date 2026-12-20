@@ -139,16 +139,20 @@ issue or useful observation, ready to attach to the relevant changed line:
   before approval, tagged with its severity. Critical, High and Medium
   findings are always TOFIX and cannot be downgraded.
 - **NOTE:** records useful context or an accepted tradeoff and why no code
-  change is needed. A Low finding may be a NOTE at the reviewer's judgment.
+  change is needed. A Low finding may be a NOTE at the reviewer's judgment
+  and keeps its `[LOW]` tag; `[observation]` marks a NOTE that is not a
+  finding.
 
 Give each comment a path and changed line. If no changed line supports it, use
 a file-level comment; never invent a line or add filler comments. The
 maintainer confirms or changes the classification before merge; only a Low
-TOFIX may be downgraded to NOTE, and the downgrade is recorded in the comment.
-Failing gates and unmet acceptance criteria are reported in their own
-sections; a NOTE never excuses them. Any open TOFIX, whatever its severity,
-prevents `Approve`. After fixing a TOFIX, rerun the affected checks and review
-the changed diff.
+TOFIX may be downgraded to NOTE. The implementer records the maintainer's
+downgrade in the comment as "(downgraded from TOFIX [LOW] by maintainer:
+<reason>)", and the orchestrator recomputes the verdict on the unchanged diff
+without a new review round. Failing gates and unmet acceptance criteria are
+reported in their own sections; a NOTE never excuses them. Any open TOFIX,
+whatever its severity, prevents `Approve`. After fixing a TOFIX, rerun the
+affected checks and review the changed diff.
 
 The review output holds these ready-to-post comments. Once a PR exists, posting
 them to GitHub is a separate remote action requiring explicit authorization;
