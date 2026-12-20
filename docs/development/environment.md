@@ -106,7 +106,9 @@ bindings before marker filtering; focused file runs deliberately remain focused.
 CI installs locked dependencies and invokes the same just recipes against its
 own PostgreSQL 17 service. Preserve the existing three CI job names used by
 branch protection. On pull requests, the Mutation job runs just mutate-diff
-against the base branch; it is not a required check. `just check` runs the gates in order and stops at the first
-failure — it is a plain just dependency chain, not a script. Its result
-describes the code as it stood when it ran, so review runs it rather than
-trusting a recorded result.
+against the target branch. It mutates only the functions mutmut can mutate, so
+changed module-level code, class bodies and functions under if/try are listed
+rather than mutated. It is not a required check. `just check` runs the gates
+in order and stops at the first failure — it is a plain just dependency chain,
+not a script. Its result describes the code as it stood when it ran, so review
+runs it rather than trusting a recorded result.

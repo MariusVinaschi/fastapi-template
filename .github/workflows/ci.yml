@@ -134,6 +134,8 @@ jobs:
     name: Mutation (mutmut)
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    # Mutants run one by one; a very large diff should fail rather than hang.
+    timeout-minutes: 60
 
     env:
       WORKFLOW_ALLOW_UNPROVISIONED_DB: "1"
