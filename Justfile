@@ -74,8 +74,12 @@ bdd:
     set -euo pipefail
     uv run --locked pytest features || [ $? -eq 5 ]
 
+# Mutants of the app/ functions changed since base; exits 1 if any survives
+mutate-diff base="main": verify-env
+    uv run --locked python -m scripts.mutation_diff {{quote(base)}}
+
 # Serial: the test database is shared, so never pass a higher --max-children.
-# Mutation testing; without filters, retests functions changed since the last run; e.g. just mutate "app.domains.users.service.*"
+# Mutation testing on mutmut name filters, e.g. just mutate "app.domains.users.service.*"
 [positional-arguments]
 mutate *filters: verify-env
     uv run --locked mutmut run --max-children 1 "$@"

@@ -128,6 +128,62 @@ jobs:
         run: just test-cov
 
   # =============================================================================
+  # Mutation testing of the app/ functions a pull request changes
+  # =============================================================================
+  mutation:
+    name: Mutation (mutmut)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+
+    env:
+      WORKFLOW_ALLOW_UNPROVISIONED_DB: "1"
+      APP_DB_HOST: localhost
+      APP_DB_PORT: 5432
+      APP_DB_USER: fastapitemplateuser
+      APP_DB_PASSWORD: fastapitemplatepassword
+      APP_DB_NAME: fastapi_template_app
+      APP_DB_TEST_NAME: fastapi_template_test
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: fastapitemplateuser
+          POSTGRES_PASSWORD: fastapitemplatepassword
+          POSTGRES_DB: fastapi_template_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          # The diff needs the merge base with the target branch.
+          fetch-depth: 0
+
+      - uses: extractions/setup-just@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          version: "latest"
+
+      - name: Set up Python
+        run: uv python install
+
+      - name: Install dependencies
+        run: just install
+
+      - name: Mutate changed functions
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: just mutate-diff "origin/$BASE_REF"
+
+  # =============================================================================
   # Migrations image smoke test
   # =============================================================================
   migrations-image:
